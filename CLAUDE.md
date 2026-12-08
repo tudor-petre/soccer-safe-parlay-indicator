@@ -1,0 +1,61 @@
+# Soccer Safe Parlay Indicator
+
+`docs/SPEC.md` is the source of truth; `docs/DATA_SOURCES.md` holds verified facts.
+
+## Hard rules (SPEC section 3)
+
+- **No combo builder.** Ranked single legs only, plus a pre-bet checker for legs the user ticks.
+- **Read-only.** Public market-data endpoints only. Never place, cancel or sign orders.
+- **Never fake data.** A failed source shows an error pill and its rows are left out or marked.
+  No fallback to sample, cached-from-yesterday or made-up numbers on the live site.
+  Tests use synthetic fixtures only.
+- **Price = best ask of the side being bought** (YES ask for a YES leg, NO ask for a NO leg; what it
+  costs to buy), never mid, last trade, or 1 − the other side's bid. Show the spread.
+- **One leg per outcome.** Equivalent contracts (e.g. "Under 2.5" and NO on "Over 2.5") are merged
+  into one leg priced at the cheapest all-in cost among them (section 6.4).
+- **Exact matching across venues and to stats** (game, team, player, market, line). Names may be
+  normalized (accents, "FC", "CF", punctuation, case) but never fuzzy-matched. Ambiguous = no match.
+- **All formulas live in the Python package**, with one exception: `web/src/pricing.ts` mirrors
+  fee, cost, edge and "cheaper" for the live price layer, tested against shared vectors (section 7.4).
+  Filters in the browser only hide/show published legs; they never compute probabilities.
+- **Publish conclusions, not source databases.** Published JSON holds legs, hit rates, hit/miss
+  squares and flags, not raw FotMob/SofaScore responses, lineups tables or stat dumps. Raw responses
+  are never committed to the public repo.
+- **No crests, logos, player photos or third-party branding.** Teams are team-coloured badges with
+  abbreviations; players are initials.
+- **Every page shows the disclaimer:** research tool, not betting advice; not affiliated with
+  Polymarket, Kalshi, FotMob or any league; venue age and location rules apply.
+
+## Stack and layout (SPEC section 12)
+
+- New public repo `soccer-safe-parlay-indicator` (Claude's call on the name), package `sspi`.
+- Python 3.12 with `uv`, `httpx`, `pydantic`, `pytest`; Node 22, React, Vite, TypeScript, Tailwind,
+  a frontend test runner (Vitest). Same split as NBA: Python computes, the web app displays.
+- Layout:
+  ```
+  src/sspi/
+    sources/polymarket.py   discovery + event markets -> Market
+    sources/kalshi.py       discovery + markets -> Market
+    sources/fotmob.py       team fixtures, match details -> Match, PlayerMatch (cached)
+    sources/sofascore.py    fallback, same interface (only if S2 says build it)
+    matching.py             venue <-> venue, venue <-> stats teams/players (exact, normalized),
+                            canonical outcome keys and dedupe (6.4)
+    markets.py              market type -> hit function and opponent mirror (table 7.2)
+    analytics.py            hit rate, streak, shrinkage, opponent-adjusted p, fees, cost, edge,
+                            cheaper (port NBA functions)
+    flags.py                section 7.5
+    board.py                the only I/O glue: discover -> match -> fetch -> compute -> JSON
+    refresh.py              CLI entry: run pipeline, write site/data, optional --publish
+    config.py               every threshold and list named in this doc
+    models.py               pydantic models
+  web/src/                  App, main page, match page, league page, leg detail, skipped, checker,
+                            pricing.ts (live layer only)
+  config/aliases.yaml       name overrides
+  tests/                    pytest + synthetic fixtures; tests/vectors/pricing.json
+  docs/SPEC.md              this document, kept current
+  docs/DATA_SOURCES.md      verified facts and spike results
+  ```
+- `.gitignore`: `.env`, `data/`, `site/data/` on main, `tests/fixtures/real/` (real samples stay local).
+- Every formula in `analytics.py`, every hit function and opponent mirror in `markets.py`, and the
+  dedupe in `matching.py` gets a unit test with numbers worked out by hand (as NBA).
+

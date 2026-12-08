@@ -1,0 +1,14 @@
+# SPEC §12
+.env
+data/
+site/data/
+tests/fixtures/real/
+
+# Tool outputs
+.venv/
+__pycache__/
+.pytest_cache/
+web/node_modules/
+web/dist/
+.DS_Store
+*.local
