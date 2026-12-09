@@ -86,3 +86,22 @@ def test_cheaper_and_edge():
     assert an.cheaper({"a": None}) == []
     assert an.edge(0.75, 0.8112) == approx(-0.0612)
     assert an.edge(None, 0.5) is None and an.edge(0.5, None) is None
+
+
+def test_combo_worked_example():
+    # Polymarket YES ask 0.80 spread 0.02 (cost 0.8176), Kalshi ask 0.50 spread 0.04 (cost 0.50 + 0.07*0.25 = 0.5175)
+    c = an.combo([{"p_adj": 0.9, "ask": 0.80, "spread": 0.02, "cost": 0.8176},
+                  {"p_adj": 0.8, "ask": 0.50, "spread": 0.04, "cost": 0.5175}])
+    assert c["p_all"] == approx(0.72)                 # 0.9 * 0.8
+    assert c["cost"] == approx(0.423108)              # 0.8176 * 0.5175
+    assert c["ask"] == approx(0.40)                   # 0.80 * 0.50
+    assert c["mid"] == approx(0.3792)                 # 0.79 * 0.48
+    assert c["edge"] == approx(0.296892)              # 0.72 - 0.423108
+    assert c["fees"] == approx(0.023108)              # 0.423108 - 0.40
+    assert c["spread_take"] == approx(0.0208)         # 0.40 - 0.3792
+
+
+def test_combo_without_a_spread_has_no_midpoint():
+    c = an.combo([{"p_adj": 0.9, "ask": 0.8, "spread": None, "cost": 0.8176},
+                  {"p_adj": 0.8, "ask": 0.5, "spread": 0.04, "cost": 0.5175}])
+    assert c["mid"] is None and c["spread_take"] is None and c["cost"] == approx(0.423108)

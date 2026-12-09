@@ -43,3 +43,20 @@ export function priceLeg(cs: { ask: number | null; cost?: number | null }[], pAd
   const c = cs[i]
   return { best: i, edge_adj: r(edge(pAdj, c.cost!)), edge_raw: r(edge(pRaw, c.cost!)), above_max: c.ask! > maxPrice }
 }
+
+export type ComboLeg = { p_adj: number; ask: number; spread: number | null; cost: number }
+export type ComboNumbers = {
+  p_all: number; cost: number; ask: number; mid: number | null; edge: number; fees: number; spread_take: number | null
+}
+
+const prod = (xs: number[]) => xs.reduce((a, b) => a * b, 1)
+
+/** analytics.combo: legs from different matches only. p_all assumes independent matches; cost is the equivalent
+ * parlay's price; mid uses each side's midpoint ask - spread/2 (none if any spread is missing). */
+export function combo(legs: ComboLeg[]): ComboNumbers {
+  const p_all = prod(legs.map((l) => l.p_adj))
+  const c = prod(legs.map((l) => l.cost))
+  const a = prod(legs.map((l) => l.ask))
+  const mid = legs.some((l) => l.spread === null) ? null : prod(legs.map((l) => l.ask - l.spread! / 2))
+  return { p_all, cost: c, ask: a, mid, edge: p_all - c, fees: c - a, spread_take: mid === null ? null : a - mid }
+}

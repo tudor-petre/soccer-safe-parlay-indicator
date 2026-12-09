@@ -2,6 +2,8 @@
 // published legs and never compute probabilities (SPEC 3).
 import { useEffect, useMemo, useState } from 'react'
 import { BoardTable } from './BoardTable'
+import { gameOf, readCombo, resolve, useDays, withCombo, withComboItems } from './combo'
+import { type ComboProps, ComboPanel, ComboSheet } from './ComboPanel'
 import {
   type Day, type Filters, type Game, type Index, type Leg, type Thresholds, type View,
   FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, priceTime, rank, visible,
@@ -35,7 +37,8 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>(defaultFilters(FALLBACK_THRESHOLDS))
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const [ticked, setTicked] = useState<Set<string>>(new Set())
+  // ticked legs live in the hash (`combo=`), so a combo survives reload and can be shared
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set(typeof location === 'undefined' ? [] : readCombo(location.hash)))
   const [today] = useState(() => nyDate(new Date()))
   const t: Thresholds = index?.thresholds ?? FALLBACK_THRESHOLDS
   const route = useRoute()
@@ -81,9 +84,28 @@ export default function App() {
     return dayGames.filter((g) => (!league || g.league_id === league) && !collapsed.has(g.league_id))
       .sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id.localeCompare(b.id))
   }, [route, games, dayGames, day, mode, pubLegs, view, filters, t, league, collapsed])
-  const items = useMemo(() => liveItems(scope), [scope])
+  // Combo legs: resolved against their own day files (any date); their games join the live queue after the view's
+  const keys = useMemo(() => [...ticked], [ticked])
+  const comboDates = useMemo(() => keys.map((k) => games.get(gameOf(k))?.date).filter((d): d is string => !!d), [keys, games])
+  const days = useDays(comboDates)
+  // shortcut: kickoff is judged at page open; a leg that kicks off later stays until reload (the live queue skips it)
+  const [now] = useState(() => Date.now())
+  const res = useMemo(() => resolve(keys, index ? games : null, days, now), [keys, index, games, days, now])
+  const items = useMemo(() => withComboItems(liveItems(scope), keys, games, now), [scope, keys, games, now])
   const live = useLivePrices(items)
   const dayLegs = useMemo(() => applyLive(day?.legs ?? [], live.state, t.MAX_PRICE), [day, live.state, t])
+  const comboLegs = useMemo(() => applyLive(res.legs, live.state, t.MAX_PRICE), [res.legs, live.state, t])
+
+  useEffect(() => {  // keep `combo=` on whatever route is open, dropped keys left out; replaceState keeps history.state
+    const gone = new Set(res.dropped.map((d) => d.key))
+    const want = withCombo(location.hash, keys.filter((k) => !gone.has(k)))
+    if (want !== (location.hash || '#/') && !(want === '#/' && !location.hash)) history.replaceState(history.state, '', want)
+  })
+  const onTick = (k: string) => setTicked((s) => toggle(s, k))
+  const comboProps: ComboProps = {
+    legs: comboLegs, games, t, pending: res.pending.length, errors: res.errors, dropped: res.dropped,
+    onUntick: onTick, onClear: () => setTicked(new Set()),
+  }
 
   const allLegs = useMemo(() => dayLegs.filter((l) => !league || l.league === league), [dayLegs, league])
   const shown = useMemo(() => rank(visible(allLegs, view, filters, t), t), [allLegs, view, filters, t])
@@ -115,7 +137,7 @@ export default function App() {
       {route.page === 'skipped' && <SkippedPage />}
       {route.page === 'match' && (
         <MatchPage id={route.id} tab={route.tab} leg={route.leg} indexGame={games.get(route.id)} t={t} ticked={ticked}
-                   onTick={(k) => setTicked((s) => toggle(s, k))} live={live.state} items={items} onRefresh={live.refresh} />
+                   onTick={onTick} live={live.state} items={items} onRefresh={live.refresh} />
       )}
       {route.page === 'league' && index && (
         <LeaguePage name={leagueName(index.games.find((g) => g.league_id === route.id) ?? { league: null, league_id: route.id })}
@@ -185,7 +207,7 @@ export default function App() {
                     comparable and are greyed. They rank below legs whose records share a league.
                   </p>
                 )}
-                {shown.length ? <BoardTable legs={shown} games={games} t={t} ticked={ticked} onTick={(k) => setTicked((s) => toggle(s, k))} />
+                {shown.length ? <BoardTable legs={shown} games={games} t={t} ticked={ticked} onTick={onTick} />
                   : day.legs.length > 0 && <Empty>No legs pass the current view and filters. Try Risky or loosen a filter.</Empty>}
               </>
             )}
@@ -194,16 +216,11 @@ export default function App() {
 
           <aside className="flex flex-col gap-5">
             <Featured leg={pick} game={pick ? games.get(pick.game) : undefined} t={t} />
-            <section className="rounded-3xl bg-card p-4">
-              <h2 className="mb-2 font-semibold">Combo checker</h2>
-              <p className="text-dim">
-                {ticked.size ? `${ticked.size} leg${ticked.size > 1 ? 's' : ''} ticked.` : 'Tick legs on the board to collect them here.'}
-                {' '}Combined probability and fair price aren't built yet.
-              </p>
-            </section>
+            <div className="hidden rounded-3xl bg-card p-4 min-[900px]:block"><ComboPanel {...comboProps} /></div>
           </aside>
         </div>
       )}
+      <ComboSheet props={comboProps} wide={route.page !== 'home'} />
     </div>
   )
 }

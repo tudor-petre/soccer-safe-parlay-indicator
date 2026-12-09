@@ -8,10 +8,11 @@ Ported from the NBA app (`safe-parlay-indicator/src/spi/analytics.py`). Differen
 - `cheaper` is n-way over equivalent contracts: it returns the keys tied within `tol` of the lowest cost
   (NBA: "polymarket" / "kalshi" / "same") and ignores missing prices (NBA: None if either was missing).
 - No comfort score, margins or near misses (not in the soccer spec).
-`polymarket_fee`, `kalshi_fee`, `cost`, `cheaper` and `edge` are mirrored by web/src/pricing.ts and checked
+`polymarket_fee`, `kalshi_fee`, `cost`, `cheaper`, `edge` and `combo` are mirrored by web/src/pricing.ts and checked
 against tests/vectors/pricing.json (7.4).
 """
 
+import math
 from datetime import datetime
 
 from sspi.config import CHEAPER_TOL, KALSHI_FEE_RATE, LAST_N_SQUARES, OPP_WEIGHT, PRIOR_MEAN, PRIOR_WEIGHT
@@ -89,3 +90,16 @@ def cheaper(costs: dict[str, float | None], tol: float = CHEAPER_TOL) -> list[st
 
 def edge(p: float | None, c: float | None) -> float | None:
     return None if p is None or c is None else p - c
+
+
+def combo(legs: list[dict]) -> dict:
+    """Combo checker numbers (SPEC 10) for legs from different matches. Each leg is its chosen contract's
+    p_adj, ask, spread and all-in cost. p_all assumes independent matches. cost = the equivalent parlay's price
+    (stake rolled from each leg to the next). mid uses each side's midpoint, ask - spread/2: for a NO leg the NO ask
+    is 1 - YES bid, so this is 1 - (YES ask + YES bid)/2. fees = cost - ask, spread_take = ask - mid."""
+    p_all = math.prod(x["p_adj"] for x in legs)
+    c = math.prod(x["cost"] for x in legs)
+    a = math.prod(x["ask"] for x in legs)
+    mid = None if any(x["spread"] is None for x in legs) else math.prod(x["ask"] - x["spread"] / 2 for x in legs)
+    return {"p_all": p_all, "cost": c, "ask": a, "mid": mid, "edge": p_all - c, "fees": c - a,
+            "spread_take": None if mid is None else a - mid}

@@ -53,6 +53,19 @@ def leg_case(contracts, p_adj, p_raw) -> dict:
             "above_max": bool(chosen and chosen["ask"] > MAX_PRICE)}
 
 
+# combo cases: indexes into LEGS (each leg's chosen contract), plus one hand case without a spread
+COMBOS = [[0, 1], [0, 1, 2], [2, 9, 10, 11], [1, 9]]
+
+
+def combo_legs(idx: list[int]) -> list[dict]:
+    out = []
+    for i in idx:
+        c = leg_case(*LEGS[i])
+        k = c["priced"][c["best"]]
+        out.append({"p_adj": c["p_adj"], "ask": k["ask"], "spread": k["spread"], "cost": k["cost"]})
+    return out
+
+
 def build() -> dict:
     cheaper_cases = [
         {"polymarket": 0.8176, "kalshi": 0.8112},
@@ -76,6 +89,9 @@ def build() -> dict:
         "cheaper": [{"costs": cs, "cheaper": an.cheaper(cs)} for cs in cheaper_cases],
         "max_price": MAX_PRICE,
         "legs": [leg_case(*x) for x in LEGS],
+        "combo": [{"legs": ls, **an.combo(ls)} for ls in [combo_legs(i) for i in COMBOS] + [
+            [{"p_adj": 0.9, "ask": 0.8, "spread": None, "cost": 0.8176},
+             {"p_adj": 0.8, "ask": 0.5, "spread": 0.04, "cost": 0.5175}]]],
     }
 
 

@@ -45,3 +45,14 @@ def test_leg_vectors_hand_worked():
     first = V["legs"][0]
     assert first["best"] == 0 and first["edge_adj"] == 0.1236 and not first["above_max"]
     assert V["legs"][8]["above_max"]  # chosen ask 0.96 > MAX_PRICE 0.95
+
+
+def test_combo_vectors():
+    assert len(V["combo"]) >= 5
+    for c in V["combo"]:
+        got = an.combo(c["legs"])
+        for k in ("p_all", "cost", "ask", "mid", "edge", "fees", "spread_take"):
+            assert got[k] == (None if c[k] is None else pytest.approx(c[k], abs=1e-12)), k
+    # a NO leg's midpoint is 1 - (YES ask + YES bid)/2: Polymarket NO ask 0.96 on YES 0.31/0.04 -> 0.825
+    no_leg = V["combo"][3]["legs"][1]
+    assert no_leg["ask"] - no_leg["spread"] / 2 == pytest.approx(1 - (0.31 + 0.04) / 2)

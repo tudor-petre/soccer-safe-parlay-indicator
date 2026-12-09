@@ -22,7 +22,7 @@
 - **Exact matching across venues and to stats** (game, team, player, market, line). Names may be
   normalized (accents, "FC", "CF", punctuation, case) but never fuzzy-matched. Ambiguous = no match.
 - **All formulas live in the Python package**, with one exception: `web/src/pricing.ts` mirrors
-  fee, cost, edge and "cheaper" for the live price layer, tested against shared vectors (section 7.4).
+  fee, cost, edge, "cheaper" and the combo products for the live price layer and combo checker, tested against shared vectors (section 7.4).
   Filters in the browser only hide/show published legs; they never compute probabilities.
 - **Publish conclusions, not source databases.** Published JSON holds legs, hit rates, hit/miss
   squares and flags, not raw FotMob responses, lineups tables or stat dumps. Raw responses

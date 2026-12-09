@@ -1,7 +1,7 @@
 // The browser side of tests/vectors/pricing.json (SPEC 7.4): every vector Python generated must hold here too.
 import { expect, test } from 'vitest'
 import V from '../../tests/vectors/pricing.json'
-import { CHEAPER_TOL, cheaper, contract, cost, edge, kalshiFee, polymarketFee, priceLeg } from './pricing'
+import { CHEAPER_TOL, cheaper, combo, contract, cost, edge, kalshiFee, polymarketFee, priceLeg } from './pricing'
 
 type C = { venue: string; side: string; yes_ask: number | null; yes_bid: number | null; no_ask: number | null; coef: number | null }
 
@@ -28,5 +28,16 @@ test('leg vectors: each contract priced, the chosen contract, edges, above max p
     expect(priced).toEqual(leg.priced)  // exact: same rounding as board._contract
     expect(priceLeg(priced, leg.p_adj, leg.p_raw, V.max_price))
       .toEqual({ best: leg.best, edge_adj: leg.edge_adj, edge_raw: leg.edge_raw, above_max: leg.above_max })
+  }
+})
+
+test('combo vectors', () => {
+  expect(V.combo.length).toBeGreaterThanOrEqual(5)
+  for (const c of V.combo) {
+    const got = combo(c.legs)
+    for (const k of ['p_all', 'cost', 'ask', 'mid', 'edge', 'fees', 'spread_take'] as const) {
+      if (c[k] === null) expect(got[k]).toBeNull()
+      else expect(got[k]).toBeCloseTo(c[k] as number, 12)
+    }
   }
 })
