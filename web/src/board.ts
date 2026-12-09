@@ -6,6 +6,7 @@ export type Team = { id: string; name: string; abbr: string; colour?: string }
 export type Game = {
   id: string; league_id: string; league: string | null; kickoff: string; date: string
   home: Team; away: Team; venues: string[]
+  polymarket?: string | null  // Polymarket event slug for live prices (SPEC 8.3)
 }
 export type Thresholds = { SAFE_P_MIN: number; MIN_HIT_RATE: number; MIN_GAMES: number; MAX_PRICE: number; LOW_P: number }
 export type Index = {
@@ -13,13 +14,17 @@ export type Index = {
   dates: { date: string; games: number; legs: number }[]; games: Game[]
   thresholds?: Thresholds; major_leagues?: string[]
 }
-export type Contract = { venue: string; side: string; ask: number | null; spread: number | null; fetched_at: string }
+export type Contract = {
+  venue: string; side: string; ask: number | null; spread: number | null; fetched_at: string
+  market_id?: string; bid?: number | null; fee?: number | null; cost?: number | null
+  live?: boolean  // price fetched in this browser (SPEC 8.3); otherwise the pipeline snapshot
+}
 export type Flag = { level: string; code: string; text: string }
 export type Leg = {
   key: string; game: string; league: string; kickoff: string; label: string; kind: 'team' | 'pooled' | 'player'
   team: string | null; team_id: string | null; player: string | null; class: string
   p_adj: number; p_raw: number; n: number; team_h: number; team_n: number; opp_h: number | null; opp_n: number | null
-  streak: number; last10: boolean[]; season_break: number | null; edge_adj: number
+  streak: number; last10: boolean[]; season_break: number | null; edge_adj: number; edge_raw?: number
   best: number; contracts: Contract[]; flags: Flag[]; flag: string | null
 }
 export type Day = { date: string; generated_at: string; legs: Leg[] }
@@ -111,3 +116,6 @@ export function etTime(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' })
     .format(new Date(iso))
 }
+
+/** "live 12:04" or "snapshot 11:40" (New York time) for one contract's price (SPEC 8.3). */
+export const priceTime = (c: Contract) => `${c.live ? 'live' : 'snapshot'} ${etTime(c.fetched_at)}`

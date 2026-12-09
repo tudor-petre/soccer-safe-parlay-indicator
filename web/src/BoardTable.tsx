@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { type Game, type Leg, type Thresholds, ask, demotedReason, etTime, pairColours } from './board'
 import { legHref } from './route'
 import { initials, venueName } from './site'
-import { Badge, EdgeChip, FlagDot, RateChip, Squares } from './ui'
+import type { LiveLeg } from './live'
+import { Badge, EdgeChip, FlagDot, LiveTags, RateChip, Squares } from './ui'
 
 const ROW = 52
 const OVERSCAN = 8
@@ -38,7 +39,7 @@ function LegCell({ leg, game }: { leg: Leg; game?: Game }) {
 }
 
 export function BoardTable({ legs, games, t, ticked, onTick }: {
-  legs: Leg[]; games: Map<string, Game>; t: Thresholds; ticked: Set<string>; onTick: (key: string) => void
+  legs: (Leg & LiveLeg)[]; games: Map<string, Game>; t: Thresholds; ticked: Set<string>; onTick: (key: string) => void
 }) {
   const [top, setTop] = useState(0)
   const height = Math.min(legs.length * ROW, 680)
@@ -78,8 +79,10 @@ export function BoardTable({ legs, games, t, ticked, onTick }: {
                 <span role="cell" className="min-w-0"><LegCell leg={l} game={games.get(l.game)} /></span>
                 <span role="cell" className={`truncate text-xs ${WIDE}`}>{venueName(c.venue)}</span>
                 <span role="cell" className="leading-tight">
-                  <span className="block font-semibold">{ask(l) === null ? '—' : `${Math.round(ask(l)! * 100)}¢`}</span>
-                  <span className="block text-xs text-dim" title="New York time of the price snapshot"><span className={WIDE}>snapshot </span>{etTime(c.fetched_at)}</span>
+                  <span className="flex items-center gap-1 font-semibold">{ask(l) === null ? '—' : `${Math.round(ask(l)! * 100)}¢`}<LiveTags leg={l} /></span>
+                  <span className={`block text-xs ${c.live ? 'text-good' : 'text-dim'}`} title="New York time of this price: live (fetched in this browser) or the pipeline snapshot">
+                    <span className={WIDE}>{c.live ? 'live' : 'snapshot'} </span>{etTime(c.fetched_at)}
+                  </span>
                 </span>
                 <span role="cell"><EdgeChip edge={l.edge_adj} muted={demotedReason(l, t)} /></span>
                 <span role="cell" className={WIDE}>

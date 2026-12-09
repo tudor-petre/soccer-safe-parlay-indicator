@@ -3,10 +3,11 @@ import { BoardTable } from './BoardTable'
 import { type Game, type Thresholds, defaultFilters, etTime, leagueName, pairColours, rank, visible } from './board'
 import { useJson } from './data'
 import { LegDetail } from './LegDetail'
+import { type Item, type LiveLeg, type LiveState, applyLive } from './live'
 import { type MatchFile, h2hRows, resultLine } from './match'
 import { Empty, ErrorPill, HiddenNote } from './pages'
 import { TABS, type Tab, build } from './route'
-import { Badge, Squares } from './ui'
+import { Badge, LiveBar, Squares } from './ui'
 
 const TAB_NAME: Record<Tab, string> = { legs: 'Legs', form: 'Form', stats: 'Stats', h2h: 'H2H', lineup: 'Lineup' }
 const METRIC: Record<string, string> = {
@@ -15,8 +16,9 @@ const METRIC: Record<string, string> = {
 }
 const H2H_SCOPE = 'meetings within the last 20 matches'
 
-export function MatchPage({ id, tab, leg, indexGame, t, ticked, onTick }: {
+export function MatchPage({ id, tab, leg, indexGame, t, ticked, onTick, live, items, onRefresh }: {
   id: string; tab: Tab; leg?: string; indexGame?: Game; t: Thresholds; ticked: Set<string>; onTick: (k: string) => void
+  live: LiveState; items: Item[]; onRefresh: () => void
 }) {
   const { data, error } = useJson<MatchFile>(`data/match/${encodeURIComponent(id)}.json`)
   if (error) {
@@ -30,12 +32,15 @@ export function MatchPage({ id, tab, leg, indexGame, t, ticked, onTick }: {
   }
   if (!data) return <main className="rounded-3xl bg-card p-4"><Empty>Loading match…</Empty></main>
   const game = { ...data.game, home: { ...data.game.home, ...indexGame?.home }, away: { ...data.game.away, ...indexGame?.away } }
-  const open = leg !== undefined ? data.legs.find((l) => l.key === leg) : undefined
+  const legs = applyLive(data.legs, live, t.MAX_PRICE)
+  const file = { ...data, legs }
+  const open = leg !== undefined ? legs.find((l) => l.key === leg) : undefined
 
   return (
     <div className="min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_440px] min-[900px]:items-start min-[900px]:gap-5">
       <main className={`min-w-0 rounded-3xl bg-card p-4 ${leg !== undefined ? 'max-[899px]:hidden' : 'min-[900px]:col-span-2'}`}>
         <MatchHeader game={game} />
+        <LiveBar items={items} state={live} legs={data.legs} games={new Map([[game.id, game]])} onRefresh={onRefresh} />
         <div role="tablist" aria-label="Match sections" className="mb-4 flex gap-5 overflow-x-auto border-b border-line">
           {TABS.map((k) => (
             <a key={k} role="tab" aria-selected={tab === k} href={build({ page: 'match', id, tab: k })}
@@ -44,7 +49,7 @@ export function MatchPage({ id, tab, leg, indexGame, t, ticked, onTick }: {
             </a>
           ))}
         </div>
-        {tab === 'legs' && <LegsTab file={data} game={game} t={t} ticked={ticked} onTick={onTick} />}
+        {tab === 'legs' && <LegsTab file={file} game={game} t={t} ticked={ticked} onTick={onTick} />}
         <div className="mx-auto max-w-2xl">
           {tab === 'form' && <FormTab file={data} game={game} />}
           {tab === 'stats' && <StatsTab file={data} game={game} />}
@@ -55,7 +60,7 @@ export function MatchPage({ id, tab, leg, indexGame, t, ticked, onTick }: {
         )}
       </main>
       {leg !== undefined && (
-        <LegDetail leg={open} file={data} game={game} t={t} tab={tab} />
+        <LegDetail leg={open} file={file} game={game} t={t} tab={tab} />
       )}
     </div>
   )
@@ -90,7 +95,7 @@ function MatchHeader({ game }: { game: Game }) {
 }
 
 function LegsTab({ file, game, t, ticked, onTick }: {
-  file: MatchFile; game: Game; t: Thresholds; ticked: Set<string>; onTick: (k: string) => void
+  file: MatchFile & { legs: LiveLeg[] }; game: Game; t: Thresholds; ticked: Set<string>; onTick: (k: string) => void
 }) {
   const shown = rank(visible(file.legs, 'risky', defaultFilters(t), t), t)
   return (

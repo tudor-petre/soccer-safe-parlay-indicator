@@ -405,5 +405,467 @@
     "only"
    ]
   }
+ ],
+ "max_price": 0.95,
+ "legs": [
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.6,
+     "yes_bid": 0.58,
+     "no_ask": 0.42,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.62,
+     "yes_bid": 0.6,
+     "no_ask": 0.4,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.75,
+   "p_raw": 0.775,
+   "priced": [
+    {
+     "ask": 0.6,
+     "bid": 0.58,
+     "spread": 0.02,
+     "fee": 0.0264,
+     "cost": 0.6264
+    },
+    {
+     "ask": 0.62,
+     "bid": 0.6,
+     "spread": 0.02,
+     "fee": 0.016492,
+     "cost": 0.636492
+    }
+   ],
+   "best": 0,
+   "edge_adj": 0.1236,
+   "edge_raw": 0.1486,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "no",
+     "yes_ask": 0.2,
+     "yes_bid": 0.17,
+     "no_ask": 0.83,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "no",
+     "yes_ask": 0.18,
+     "yes_bid": 0.18,
+     "no_ask": 0.82,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.9,
+   "p_raw": 0.95,
+   "priced": [
+    {
+     "ask": 0.83,
+     "bid": null,
+     "spread": 0.03,
+     "fee": 0.015521,
+     "cost": 0.845521
+    },
+    {
+     "ask": 0.82,
+     "bid": null,
+     "spread": 0.0,
+     "fee": 0.010332,
+     "cost": 0.830332
+    }
+   ],
+   "best": 1,
+   "edge_adj": 0.0697,
+   "edge_raw": 0.1197,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.8,
+     "yes_bid": 0.79,
+     "no_ask": 0.21,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.81,
+     "yes_bid": 0.79,
+     "no_ask": 0.21,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.85,
+   "p_raw": 0.9,
+   "priced": [
+    {
+     "ask": 0.8,
+     "bid": 0.79,
+     "spread": 0.01,
+     "fee": 0.0176,
+     "cost": 0.8176
+    },
+    {
+     "ask": 0.81,
+     "bid": 0.79,
+     "spread": 0.02,
+     "fee": 0.010773,
+     "cost": 0.820773
+    }
+   ],
+   "best": 0,
+   "edge_adj": 0.0324,
+   "edge_raw": 0.0824,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.7,
+     "yes_bid": null,
+     "no_ask": null,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.7,
+     "yes_bid": 0.69,
+     "no_ask": 0.31,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.8,
+   "p_raw": 0.8,
+   "priced": [
+    {
+     "ask": 0.7,
+     "bid": null,
+     "spread": null,
+     "fee": 0.0231,
+     "cost": 0.7231
+    },
+    {
+     "ask": 0.7,
+     "bid": 0.69,
+     "spread": 0.01,
+     "fee": 0.0147,
+     "cost": 0.7147
+    }
+   ],
+   "best": 1,
+   "edge_adj": 0.0853,
+   "edge_raw": 0.0853,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "no",
+     "yes_ask": 0.7,
+     "yes_bid": null,
+     "no_ask": null,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "no",
+     "yes_ask": 0.75,
+     "yes_bid": 0.72,
+     "no_ask": 0.28,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.8,
+   "p_raw": 0.85,
+   "priced": [
+    {
+     "ask": null,
+     "bid": null,
+     "spread": null,
+     "fee": null,
+     "cost": null
+    },
+    {
+     "ask": 0.28,
+     "bid": null,
+     "spread": 0.03,
+     "fee": 0.014112,
+     "cost": 0.294112
+    }
+   ],
+   "best": 1,
+   "edge_adj": 0.5059,
+   "edge_raw": 0.5559,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 1.0,
+     "yes_bid": 0.99,
+     "no_ask": 0.01,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.0,
+     "yes_bid": null,
+     "no_ask": 1.0,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.9,
+   "p_raw": 0.9,
+   "priced": [
+    {
+     "ask": null,
+     "bid": 0.99,
+     "spread": 0.01,
+     "fee": null,
+     "cost": null
+    },
+    {
+     "ask": null,
+     "bid": null,
+     "spread": null,
+     "fee": null,
+     "cost": null
+    }
+   ],
+   "best": null,
+   "edge_adj": null,
+   "edge_raw": null,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.5,
+     "yes_bid": 0.4,
+     "no_ask": 0.6,
+     "coef": null
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.55,
+     "yes_bid": 0.5,
+     "no_ask": 0.5,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.6,
+   "p_raw": 0.65,
+   "priced": [
+    {
+     "ask": 0.5,
+     "bid": 0.4,
+     "spread": 0.1,
+     "fee": null,
+     "cost": null
+    },
+    {
+     "ask": 0.55,
+     "bid": 0.5,
+     "spread": 0.05,
+     "fee": 0.017325,
+     "cost": 0.567325
+    }
+   ],
+   "best": 1,
+   "edge_adj": 0.0327,
+   "edge_raw": 0.0827,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": null,
+     "yes_bid": null,
+     "no_ask": null,
+     "coef": 0.11
+    }
+   ],
+   "p_adj": 0.9,
+   "p_raw": 0.9,
+   "priced": [
+    {
+     "ask": null,
+     "bid": null,
+     "spread": null,
+     "fee": null,
+     "cost": null
+    }
+   ],
+   "best": null,
+   "edge_adj": null,
+   "edge_raw": null,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.96,
+     "yes_bid": 0.95,
+     "no_ask": 0.05,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.97,
+     "yes_bid": 0.95,
+     "no_ask": 0.05,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.97,
+   "p_raw": 1.0,
+   "priced": [
+    {
+     "ask": 0.96,
+     "bid": 0.95,
+     "spread": 0.01,
+     "fee": 0.004224,
+     "cost": 0.964224
+    },
+    {
+     "ask": 0.97,
+     "bid": 0.95,
+     "spread": 0.02,
+     "fee": 0.002037,
+     "cost": 0.972037
+    }
+   ],
+   "best": 0,
+   "edge_adj": 0.0058,
+   "edge_raw": 0.0358,
+   "above_max": true
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "no",
+     "yes_ask": 0.31,
+     "yes_bid": 0.04,
+     "no_ask": 0.96,
+     "coef": 0.11
+    }
+   ],
+   "p_adj": 0.98,
+   "p_raw": 1.0,
+   "priced": [
+    {
+     "ask": 0.96,
+     "bid": null,
+     "spread": 0.27,
+     "fee": 0.004224,
+     "cost": 0.964224
+    }
+   ],
+   "best": 0,
+   "edge_adj": 0.0158,
+   "edge_raw": 0.0358,
+   "above_max": true
+  },
+  {
+   "contracts": [
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.33,
+     "yes_bid": 0.3,
+     "no_ask": 0.7,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.2,
+   "p_raw": 0.15,
+   "priced": [
+    {
+     "ask": 0.33,
+     "bid": 0.3,
+     "spread": 0.03,
+     "fee": 0.015477,
+     "cost": 0.345477
+    }
+   ],
+   "best": 0,
+   "edge_adj": -0.1455,
+   "edge_raw": -0.1955,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.8,
+     "yes_bid": 0.78,
+     "no_ask": 0.22,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.806,
+     "yes_bid": 0.79,
+     "no_ask": 0.21,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.9,
+   "p_raw": 0.9,
+   "priced": [
+    {
+     "ask": 0.8,
+     "bid": 0.78,
+     "spread": 0.02,
+     "fee": 0.0176,
+     "cost": 0.8176
+    },
+    {
+     "ask": 0.806,
+     "bid": 0.79,
+     "spread": 0.016,
+     "fee": 0.010945,
+     "cost": 0.816945
+    }
+   ],
+   "best": 0,
+   "edge_adj": 0.0824,
+   "edge_raw": 0.0824,
+   "above_max": false
+  }
  ]
 }

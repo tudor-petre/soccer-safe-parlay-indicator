@@ -73,6 +73,7 @@ def test_team_leg_blend_and_cheapest_of_two_venues():
     assert leg["class"] == "risky"   # p_adj 0.75 passes (float-safe), but p_raw 0.775 < 0.80
     assert leg["streak"] == 19 and leg["last10"] == [True] * 10
     assert leg["contracts"][0]["fetched_at"] == NOW.isoformat()
+    assert out["matches"]["5001"]["game"]["polymarket"] == "polymarket-g"  # live price layer fetches this slug
 
 
 def test_no_leg_priced_at_the_venue_no_ask():

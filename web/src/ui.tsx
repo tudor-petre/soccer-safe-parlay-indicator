@@ -1,6 +1,7 @@
 // Small display pieces for the main page (SPEC 9). Display only.
 import type { ReactNode } from 'react'
-import type { Leg, Source } from './board'
+import { type Game, type Leg, type Source, etTime } from './board'
+import { type Item, type LiveLeg, type LiveState, effective } from './live'
 import { venueName } from './site'
 
 export function Badge({ abbr, colour, title }: { abbr: string; colour: string; title?: string }) {
@@ -70,18 +71,73 @@ export function Pill({ on, onClick, children, title }: { on: boolean; onClick: (
   )
 }
 
-export function SourcePills({ sources, errors }: { sources: Source[]; errors: string[] }) {
+/** Source pills. Polymarket says "live" once a game's live prices landed and nothing failed, else "snapshot";
+ * Kalshi is always "snapshot (CORS)" (SPEC 8.3). A source that failed in the pipeline shows ✗. */
+export function SourcePills({ sources, errors, live }: { sources: Source[]; errors: string[]; live?: LiveState }) {
+  const polyLive = !!live && !live.failed && Object.values(live.games).some((g) => g.markets)
+  const word = (s: Source) => !s.ok ? '✗' : s.source === 'polymarket' ? (polyLive ? 'live' : 'snapshot')
+    : s.source === 'kalshi' ? 'snapshot (CORS)' : '✓'
   return (
     <div className="flex flex-wrap items-center gap-2">
       {sources.map((s) => (
-        <span key={s.source} title={s.message ?? `fetched ${s.fetched_at}`}
+        <span key={s.source} title={s.source === 'polymarket' && live?.failed ? live.failed : s.message ?? `fetched ${s.fetched_at}`}
               className={`rounded-full px-3 py-1 text-xs font-semibold ${s.ok ? 'bg-good/15 text-good' : 'bg-bad text-white'}`}>
-          {venueName(s.source)} {s.ok ? '✓' : '✗'}
+          {venueName(s.source)} {word(s)}
         </span>
       ))}
       {errors.map((e) => (
         <span key={e} className="rounded-full bg-bad px-3 py-1 text-xs font-semibold text-white">data unavailable: {e}</span>
       ))}
+    </div>
+  )
+}
+
+const TAGS: [keyof LiveLeg, string, string][] = [
+  ['above_max', 'above max', 'now above max price: the live ask is above the published maximum; the class is unchanged'],
+  ['stale', 'stale', 'stale price: the chosen contract is a snapshot more than 30 min older than the live prices'],
+  ['no_live_ask', 'no live ask', 'no live ask: no contract has a price now; the snapshot is shown'],
+]
+
+/** Live-price tags on a leg. `full` writes the whole sentence (leg detail, Featured). */
+export function LiveTags({ leg, full = false }: { leg: LiveLeg; full?: boolean }) {
+  const on = TAGS.filter(([k]) => leg[k])
+  if (!on.length) return null
+  return (
+    <>
+      {on.map(([k, short, long]) => (
+        <span key={k} title={long} className="whitespace-nowrap rounded-md bg-warn/20 px-1.5 py-0.5 text-xs font-semibold text-warn">
+          {full ? long.split(':')[0] : short}
+        </span>
+      ))}
+    </>
+  )
+}
+
+const STATUS = { queued: 'queued', loading: 'loading…', live: 'live', snapshot: 'snapshot' }
+
+/** Live price progress for the games in view, and the manual refresh (no polling, SPEC 8.3). */
+export function LiveBar({ items, state, legs, games, onRefresh }: {
+  items: Item[]; state: LiveState; legs: Leg[]; games: Map<string, Game>; onRefresh: () => void
+}) {
+  const eff = effective(state, legs)
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-card px-4 py-2 text-xs" aria-live="polite">
+      <button type="button" onClick={onRefresh} className="rounded-full bg-raised px-3 py-1 font-semibold hover:bg-line">Refresh prices</button>
+      {state.failed ? <span className="text-warn">Polymarket prices unavailable, showing snapshot ({state.failed}).</span>
+        : !items.length ? <span className="text-dim">No Polymarket games before kickoff in view; prices are the snapshot.</span>
+          : <span className="text-dim">Polymarket live prices:</span>}
+      {!state.failed && items.map((i) => {
+        const g = eff[i.id]
+        const gm = games.get(i.id)
+        const name = gm ? `${gm.home.abbr}–${gm.away.abbr}` : i.id
+        const text = !g ? 'queued' : g.status === 'live' && g.at ? `live ${etTime(g.at)}` : STATUS[g.status]
+        return (
+          <span key={i.id} title={g?.reason} className={g?.status === 'live' ? 'text-good' : g?.status === 'snapshot' ? 'text-warn' : 'text-dim'}>
+            {name} {text}
+          </span>
+        )
+      })}
+      <span className="text-dim">Kalshi prices stay snapshot (the browser can't reach Kalshi).</span>
     </div>
   )
 }

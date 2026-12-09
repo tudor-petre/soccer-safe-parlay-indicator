@@ -280,7 +280,9 @@ def _game(g: Game, abbr: dict[str, str]) -> dict:
     return {"id": f.id, "league_id": f.league_id, "league": league, "kickoff": f.kickoff.isoformat(),
             "date": f.kickoff.astimezone(NY).date().isoformat(),
             "home": team(f.home_id, f.home), "away": team(f.away_id, f.away), "can_go_to_et": g.can_go_to_et,
-            "venues": sorted({m.venue for m in g.markets})}
+            "venues": sorted({m.venue for m in g.markets}),
+            # the Polymarket event slug the browser fetches live prices from (8.3)
+            "polymarket": next((m.game_id for m in g.markets if m.venue == "polymarket"), None)}
 
 
 def _skip(reason: str, ms: list[Market], label: str | None = None) -> dict:

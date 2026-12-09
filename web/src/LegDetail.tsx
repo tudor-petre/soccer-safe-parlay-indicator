@@ -1,10 +1,11 @@
 // Leg detail (SPEC 9): side panel from 900 px, full page below. Shows the published numbers behind one leg.
 import type { ReactNode } from 'react'
-import { type Game, type Thresholds, demotedReason, pairColours } from './board'
+import { type Game, type Thresholds, demotedReason, pairColours, priceTime } from './board'
 import { type DetailContract, type DetailLeg, FLAG_HELP, type MatchFile, type Window, missingText, splitWindow, windowRows } from './match'
 import { closeLeg, type Tab } from './route'
 import { venueName } from './site'
-import { EdgeChip, Squares } from './ui'
+import type { LiveLeg } from './live'
+import { EdgeChip, LiveTags, Squares } from './ui'
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 const cents = (x: number | null | undefined, d = 1) => (x === null || x === undefined ? '—' : `${(x * 100).toFixed(d)}¢`)
@@ -12,7 +13,7 @@ const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short',
 const FLAG_DOT: Record<string, string> = { red: 'bg-bad', orange: 'bg-warn', yellow: 'bg-yellow-300', grey: 'bg-gray-400' }
 
 export function LegDetail({ leg, file, game, t, tab }: {
-  leg?: DetailLeg; file: MatchFile; game: Game; t: Thresholds; tab: Tab
+  leg?: DetailLeg & LiveLeg; file: MatchFile; game: Game; t: Thresholds; tab: Tab
 }) {
   return (
     <aside aria-label="Leg detail"
@@ -35,7 +36,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="border-t border-line/60 py-4"><h3 className="mb-2 font-semibold">{title}</h3>{children}</section>
 }
 
-function LegBody({ leg, file, game, t }: { leg: DetailLeg; file: MatchFile; game: Game; t: Thresholds }) {
+function LegBody({ leg, file, game, t }: { leg: DetailLeg & LiveLeg; file: MatchFile; game: Game; t: Thresholds }) {
   const note = demotedReason(leg, t)
   const oppName = leg.team_id === game.home.id ? game.away.name : game.home.name
   return (
@@ -44,6 +45,7 @@ function LegBody({ leg, file, game, t }: { leg: DetailLeg; file: MatchFile; game
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <EdgeChip edge={leg.edge_adj} muted={note} />
         <span className="text-xs text-dim">{leg.class === 'risky' ? 'Risky' : leg.class === 'safe' ? 'Safe' : leg.class.replace('_', ' ')}</span>
+        <LiveTags leg={leg} full />
       </div>
 
       <Section title="Prices">
@@ -104,7 +106,13 @@ function PriceBlock({ c, chosen, rules }: { c: DetailContract; chosen: boolean; 
     <div className={`rounded-2xl p-3 ${chosen ? 'bg-good/10 ring-1 ring-good/50' : 'bg-raised/50'}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="font-semibold">{venueName(c.venue)} <span className="font-normal text-dim">{c.side.toUpperCase()}</span></span>
-        {chosen && <span className="rounded-full bg-good px-2 py-0.5 text-xs font-semibold text-white">Cheapest, used</span>}
+        <span className="flex items-center gap-2">
+          <span className={`text-xs ${c.live ? 'text-good' : 'text-dim'}`}
+                title={c.live ? 'fetched in this browser' : c.venue === 'kalshi' ? 'pipeline snapshot (the browser can\'t reach Kalshi)' : 'pipeline snapshot'}>
+            {priceTime(c)} ET
+          </span>
+          {chosen && <span className="rounded-full bg-good px-2 py-0.5 text-xs font-semibold text-white">Cheapest, used</span>}
+        </span>
       </div>
       {c.label && <p className="mb-1.5 truncate text-xs text-dim" title={c.label}>{c.label}</p>}
       <dl className="grid grid-cols-5 gap-x-2 gap-y-1 text-xs">

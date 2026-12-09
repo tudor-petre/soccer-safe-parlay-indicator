@@ -33,3 +33,15 @@ def test_functions_match_vectors():
 def test_vectors_hold_the_hand_worked_numbers():
     assert {"ask": 0.8, "theta": 0.11, "fee": pytest.approx(0.0176)} in V["polymarket_fee"]
     assert {"costs": {"polymarket": 0.8176, "kalshi": 0.8112}, "cheaper": ["kalshi"]} in V["cheaper"]
+
+
+def test_leg_vectors_hand_worked():
+    # Polymarket 0.80 + 0.11*0.8*0.2 = 0.8176; Kalshi 0.806 + 0.07*0.806*0.194 = 0.81694548 -> 0.816945: within 0.001, so
+    # both are "cheapest" and the first contract in order (Polymarket) is chosen
+    tie = V["legs"][-1]
+    assert [c["cost"] for c in tie["priced"]] == [0.8176, 0.816945] and tie["best"] == 0
+    assert tie["edge_adj"] == pytest.approx(0.9 - 0.8176)
+    # SPEC 7.3 example: Polymarket 0.60 -> 0.6264 beats Kalshi 0.62 -> 0.636492; edge 0.75 - 0.6264
+    first = V["legs"][0]
+    assert first["best"] == 0 and first["edge_adj"] == 0.1236 and not first["above_max"]
+    assert V["legs"][8]["above_max"]  # chosen ask 0.96 > MAX_PRICE 0.95

@@ -4,14 +4,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { BoardTable } from './BoardTable'
 import {
   type Day, type Filters, type Game, type Index, type Leg, type Thresholds, type View,
-  FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, rank, visible,
+  FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, priceTime, rank, visible,
 } from './board'
 import { getJson } from './data'
+import { type LiveLeg, applyLive, liveItems, useLivePrices } from './live'
 import { MatchPage } from './MatchPage'
 import { Empty, GamesView, HiddenNote, LeaguePage, SkippedPage } from './pages'
 import { legHref, useRoute } from './route'
 import { DISCLAIMER, nyDate } from './site'
-import { Badge, EdgeChip, Pill, RateChip, SourcePills } from './ui'
+import { Badge, EdgeChip, LiveBar, LiveTags, Pill, RateChip, SourcePills } from './ui'
 
 function dateLabel(date: string, today: string): string {
   const days = Math.round((Date.parse(date) - Date.parse(today)) / 86400000)
@@ -65,9 +66,28 @@ export default function App() {
 
   const games = useMemo(() => new Map(index?.games.map((g) => [g.id, g])), [index])
   const dayGames = useMemo(() => (index?.games ?? []).filter((g) => g.date === date), [index, date])
-  const allLegs = useMemo(() => (day?.legs ?? []).filter((l) => !league || l.league === league), [day, league])
+
+  // Live Polymarket prices for the games in view (SPEC 8.3). The scope follows the published ranking, so live
+  // prices re-sorting the board never changes which games are fetched (and never cancels the queue).
+  const pubLegs = useMemo(() => (day?.legs ?? []).filter((l) => !league || l.league === league), [day, league])
+  const scope = useMemo(() => {
+    if (route.page === 'match') return [games.get(route.id)].filter((g): g is Game => !!g)
+    if (route.page === 'league') return dayGames.filter((g) => g.league_id === route.id)
+    if (route.page !== 'home' || !day) return []
+    if (mode === 'board') {
+      const ids = [...new Set(rank(visible(pubLegs, view, filters, t), t).map((l) => l.game))]
+      return ids.map((id) => games.get(id)).filter((g): g is Game => !!g)  // liveItems keeps the first 30
+    }
+    return dayGames.filter((g) => (!league || g.league_id === league) && !collapsed.has(g.league_id))
+      .sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id.localeCompare(b.id))
+  }, [route, games, dayGames, day, mode, pubLegs, view, filters, t, league, collapsed])
+  const items = useMemo(() => liveItems(scope), [scope])
+  const live = useLivePrices(items)
+  const dayLegs = useMemo(() => applyLive(day?.legs ?? [], live.state, t.MAX_PRICE), [day, live.state, t])
+
+  const allLegs = useMemo(() => dayLegs.filter((l) => !league || l.league === league), [dayLegs, league])
   const shown = useMemo(() => rank(visible(allLegs, view, filters, t), t), [allLegs, view, filters, t])
-  const pick = useMemo(() => featured(day?.legs ?? [], t), [day, t])
+  const pick = useMemo(() => featured(dayLegs, t), [dayLegs, t])
 
   const dates = index?.dates.map((d) => d.date) ?? []
   const di = date ? dates.indexOf(date) : -1
@@ -78,7 +98,7 @@ export default function App() {
       <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-lg font-bold tracking-tight"><a href="#/">Soccer Safe Parlay Indicator</a></h1>
         {index?.model_version && <span className="text-xs text-dim">model {index.model_version}</span>}
-        <SourcePills sources={index?.sources ?? []} errors={errors} />
+        <SourcePills sources={index?.sources ?? []} errors={errors} live={live.state} />
         {index && <span className="text-xs text-dim">data as of {etTime(index.generated_at)} ET</span>}
         <nav aria-label="Pages" className="flex gap-4 text-sm font-semibold">
           <a href="#/" aria-current={route.page === 'home' ? 'page' : undefined}
@@ -89,16 +109,19 @@ export default function App() {
         <p className="basis-full text-xs text-dim">{DISCLAIMER}</p>
       </header>
 
+      {(route.page === 'home' || route.page === 'league') && index && day && (
+        <LiveBar items={items} state={live.state} legs={day.legs} games={games} onRefresh={live.refresh} />
+      )}
       {route.page === 'skipped' && <SkippedPage />}
       {route.page === 'match' && (
         <MatchPage id={route.id} tab={route.tab} leg={route.leg} indexGame={games.get(route.id)} t={t} ticked={ticked}
-                   onTick={(k) => setTicked((s) => toggle(s, k))} />
+                   onTick={(k) => setTicked((s) => toggle(s, k))} live={live.state} items={items} onRefresh={live.refresh} />
       )}
       {route.page === 'league' && index && (
         <LeaguePage name={leagueName(index.games.find((g) => g.league_id === route.id) ?? { league: null, league_id: route.id })}
                     date={date} dateText={date ? dateLabel(date, today) : ''} t={t} loading={!!date && !current}
                     games={dayGames.filter((g) => g.league_id === route.id)}
-                    legs={rank(visible((day?.legs ?? []).filter((l) => l.league === route.id), view, filters, t), t)} />
+                    legs={rank(visible(dayLegs.filter((l) => l.league === route.id), view, filters, t), t)} />
       )}
 
       {route.page === 'home' && index && (
@@ -248,7 +271,7 @@ function LeagueList({ index, dayGames, legs, view, filters, t, league, onPick }:
   )
 }
 
-function Featured({ leg, game, t }: { leg: Leg | null; game?: Game; t: Thresholds }) {
+function Featured({ leg, game, t }: { leg: (Leg & LiveLeg) | null; game?: Game; t: Thresholds }) {
   return (
     <section className="rounded-3xl bg-card p-4">
       <h2 className="mb-3 font-semibold">Featured</h2>
@@ -269,8 +292,9 @@ function Featured({ leg, game, t }: { leg: Leg | null; game?: Game; t: Threshold
             <RateChip h={leg.team_h} n={leg.team_n} strong={t.MIN_HIT_RATE} title="hits / games" />
             <span className="text-xs text-dim">p {Math.round(leg.p_adj * 100)}%</span>
             <span className="text-xs text-dim">
-              ask {Math.round((leg.contracts[leg.best].ask ?? 0) * 100)}¢, snapshot {etTime(leg.contracts[leg.best].fetched_at)}
+              ask {Math.round((leg.contracts[leg.best].ask ?? 0) * 100)}¢, {priceTime(leg.contracts[leg.best])} ET
             </span>
+            <LiveTags leg={leg} full />
           </div>
         </div>
       )}

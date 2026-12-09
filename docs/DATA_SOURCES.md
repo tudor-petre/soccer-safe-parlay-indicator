@@ -46,6 +46,10 @@ to the same host; `Retry-After` honoured (no 429 seen).
   production.
 
 Spec says (8.3): live layer depends on S3/S4. **Found:** B for Polymarket, A (snapshot only) for Kalshi.
+**Step 10 check (2026-12-09, Playwright, headless Chromium from `http://localhost:4173`):** the built site fetched
+`GET /v1/events/slug/ucl-ars-rma-2026-12-09` once: 200, `Access-Control-Allow-Origin: *`; `bestAskQuote`,
+`bestBidQuote`, `marketSides[].quote` and `feeCoefficient` present, every published Polymarket market of the game
+found in the answer, so the game went live whole.
 
 ## S5 — Polymarket US soccer leagues (`scripts/spike/polymarket_soccer.py`)
 

@@ -4,13 +4,53 @@ Run after changing any of them: `uv run python scripts/dev/vectors.py`. pytest f
 """
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sspi import analytics as an
-from sspi.config import CHEAPER_TOL
+from sspi import board
+from sspi.config import CHEAPER_TOL, MAX_PRICE
+from sspi.models import Market
 
 OUT = Path(__file__).resolve().parents[2] / "tests/vectors/pricing.json"
 ASKS = [0.01, 0.05, 0.25, 0.5, 0.62, 0.8, 0.95, 0.99]
+
+
+T = datetime(2026, 12, 12, tzinfo=UTC)
+# one leg = its equivalent contracts (venue, side, yes_ask, yes_bid, no_ask, coef) and its p_adj, p_raw
+LEGS = [
+    ([("polymarket", "yes", 0.60, 0.58, 0.42, 0.11), ("kalshi", "yes", 0.62, 0.60, 0.40, 1.0)], 0.75, 0.775),
+    ([("polymarket", "no", 0.20, 0.17, 0.83, 0.11), ("kalshi", "no", 0.18, 0.18, 0.82, 1.0)], 0.9, 0.95),
+    ([("polymarket", "yes", 0.80, 0.79, 0.21, 0.11), ("kalshi", "yes", 0.81, 0.79, 0.21, 1.0)], 0.85, 0.9),
+    ([("polymarket", "yes", 0.70, None, None, 0.11), ("kalshi", "yes", 0.7, 0.69, 0.31, 1.0)], 0.8, 0.8),
+    ([("polymarket", "no", 0.70, None, None, 0.11), ("kalshi", "no", 0.75, 0.72, 0.28, 1.0)], 0.8, 0.85),
+    ([("polymarket", "yes", 1.0, 0.99, 0.01, 0.11), ("kalshi", "yes", 0.0, None, 1.0, 1.0)], 0.9, 0.9),
+    ([("polymarket", "yes", 0.5, 0.4, 0.6, None), ("kalshi", "yes", 0.55, 0.5, 0.5, 1.0)], 0.6, 0.65),
+    ([("polymarket", "yes", None, None, None, 0.11)], 0.9, 0.9),
+    ([("polymarket", "yes", 0.96, 0.95, 0.05, 0.11), ("kalshi", "yes", 0.97, 0.95, 0.05, 1.0)], 0.97, 1.0),
+    ([("polymarket", "no", 0.31, 0.04, 0.96, 0.11)], 0.98, 1.0),
+    ([("kalshi", "yes", 0.33, 0.30, 0.70, 1.0)], 0.2, 0.15),
+    ([("polymarket", "yes", 0.80, 0.78, 0.22, 0.11), ("kalshi", "yes", 0.806, 0.79, 0.21, 1.0)], 0.9, 0.9),  # tie
+]
+
+
+def leg_case(contracts, p_adj, p_raw) -> dict:
+    """The pricing steps of board.assemble for one leg: _contract each, cheaper on the costs, edge, max price."""
+    out = []
+    for i, (venue, side, ya, yb, na, coef) in enumerate(contracts):
+        m = Market(venue=venue, market_id=f"m{i}", game_id="g", kickoff=T, league="x", home="A", away="B",
+                   yes_ask=ya, yes_bid=yb, no_ask=na, fee_theta=coef if venue == "polymarket" else None,
+                   fee_multiplier=coef if venue == "kalshi" else None)
+        out.append(board._contract(m, side, {venue: T}))
+    best = an.cheaper({i: c["cost"] for i, c in enumerate(out)})
+    chosen = out[best[0]] if best else None
+    return {"contracts": [dict(zip(("venue", "side", "yes_ask", "yes_bid", "no_ask", "coef"), c)) for c in contracts],
+            "p_adj": p_adj, "p_raw": p_raw,
+            "priced": [{k: c[k] for k in ("ask", "bid", "spread", "fee", "cost")} for c in out],
+            "best": best[0] if best else None,
+            "edge_adj": chosen and board._r(an.edge(p_adj, chosen["cost"])),
+            "edge_raw": chosen and board._r(an.edge(p_raw, chosen["cost"])),
+            "above_max": bool(chosen and chosen["ask"] > MAX_PRICE)}
 
 
 def build() -> dict:
@@ -34,6 +74,8 @@ def build() -> dict:
         "edge": [{"p": p, "cost": c, "edge": an.edge(p, c)}
                  for p, c in ((0.75, 0.8112), (0.9, 0.62), (0.5, 0.5), (None, 0.5), (0.8, None))],
         "cheaper": [{"costs": cs, "cheaper": an.cheaper(cs)} for cs in cheaper_cases],
+        "max_price": MAX_PRICE,
+        "legs": [leg_case(*x) for x in LEGS],
     }
 
 
