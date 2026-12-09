@@ -38,11 +38,20 @@ def squares(hits: list[bool], kickoffs: list[datetime], season_start: datetime,
     return hits[:n], next((i for i, k in enumerate(kickoffs[:n]) if k < season_start), None)
 
 
-def shrink(h: int, n: int, k: float = PRIOR_WEIGHT, m: float = PRIOR_MEAN) -> float | None:
-    """s(h, n) = (h + k*m') / (n + k), m' = min(m, h/n): the prior can only pull p down. None with no games."""
+def shrink_one_sided(h: int, n: int, k: float = PRIOR_WEIGHT, m: float = PRIOR_MEAN) -> float | None:
+    """s(h, n) = (h + k*m') / (n + k), m' = min(m, h/n): the prior can only pull p down. For legs with no
+    published complement (player legs). None with no games."""
     if n == 0:
         return None
     return (h + k * min(m, h / n)) / (n + k)
+
+
+def shrink(h: int, n: int, k: float = PRIOR_WEIGHT, m: float = PRIOR_MEAN) -> float | None:
+    """The one-sided s on the side with h/n >= 0.5; the other side is 1 - s(n - h, n), so complementary legs
+    sum to 1. None with no games."""
+    if n and 2 * h < n:
+        return 1 - shrink_one_sided(n - h, n, k, m)
+    return shrink_one_sided(h, n, k, m)
 
 
 def blend(ht: int, nt: int, ho: int, no: int, w: float = OPP_WEIGHT) -> tuple[float, float, int] | None:

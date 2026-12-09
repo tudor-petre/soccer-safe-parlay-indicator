@@ -7,7 +7,7 @@ import pytest
 
 from sspi import board as bd
 from sspi.matching import Game
-from sspi.models import Family, Goal, Market, Match, SourceStatus
+from sspi.models import Family, Goal, Market, Match, PlayerMatch, SourceStatus
 from sspi.sources.fotmob import Fixture
 
 F = Family
@@ -76,8 +76,8 @@ def test_team_leg_blend_and_cheapest_of_two_venues():
 def test_no_leg_priced_at_the_venue_no_ask():
     out = assemble([market("polymarket", yes=0.60, no=0.41, mid="p")])
     leg = legs(out)["p no"]
-    # team 1/20 -> s = (1 + 10*0.05)/30 = 0.05; mirror 8/20 -> s = (8 + 10*0.4)/30 = 0.4 -> p_adj 0.225
-    assert leg["p_adj"] == pytest.approx(0.225) and leg["p_raw"] == pytest.approx(0.225)
+    # team 1/20 -> 1 - s(19, 20) = 0.1; mirror 8/20 -> 1 - s(12, 20) = 0.4 -> p_adj 0.25 = 1 - 0.75 (yes leg)
+    assert leg["p_adj"] == pytest.approx(0.25) and leg["p_raw"] == pytest.approx(0.225)
     assert leg["side"] == "no" and leg["contracts"][0]["ask"] == 0.41
     assert leg["contracts"][0]["cost"] == pytest.approx(0.41 + 0.11 * 0.41 * 0.59)  # 0.436609
     assert leg["class"] == "risky" and leg["flag"] == "orange"   # 5% vs 40% disagree by 35 points
@@ -86,9 +86,42 @@ def test_no_leg_priced_at_the_venue_no_ask():
 def test_pooled_leg():
     out = assemble([market("polymarket", family=F.TOTAL, team=None, line=2.5, yes=0.30, mid="t")])
     leg = legs(out)["t yes"]
-    # over 2.5: Northfield 0/20, Southport 12/20, pooled 12/40 -> p_raw 0.3, s = (12 + 10*0.3)/50 = 0.3
+    # over 2.5: Northfield 0/20, Southport 12/20, pooled 12/40 -> p_raw 0.3, 1 - s(28, 40) = 1 - (28 + 7)/50 = 0.3
     assert (leg["n"], leg["p_raw"], leg["p_adj"]) == (40, pytest.approx(0.3), pytest.approx(0.3))
     assert (leg["team_h"], leg["team_n"], leg["opp_h"], leg["opp_n"]) == (0, 20, 12, 20)
+
+
+def test_every_published_leg_and_its_complement_sum_to_one():
+    # both sides of: a winner (team leg), team totals home and away (team + mirror), a spread with a home and an
+    # away contract on one key, totals at two lines (pooled), plus BTTS (pooled)
+    w = dict(yes=0.40, bid=0.38, no=0.62)
+    out = assemble([market(family=F.WINNER, line=None, mid="w", **w),
+                    market(family=F.TEAM_TOTAL, line=0.5, mid="th", **w),
+                    market(family=F.TEAM_TOTAL, team="away", line=1.5, mid="ta", **w),
+                    market(family=F.SPREAD, line=-1.5, mid="sh", **w),
+                    market("kalshi", family=F.SPREAD, team="away", line=1.5, mid="sa", yes=0.60, bid=0.58),
+                    market(family=F.TOTAL, team=None, line=2.5, mid="t25", **w),
+                    market(family=F.TOTAL, team=None, line=0.5, mid="t05", **w),
+                    market(family=F.BTTS, team=None, line=None, mid="b", **w)])
+    by_key = {leg["key"]: leg for leg in out["board"]["legs"]}
+    pairs = [(leg, by_key.get(leg["key"][:-4] + "|no")) for k, leg in by_key.items() if k.endswith("|yes")]
+    pairs = [(a, b) for a, b in pairs if b]
+    assert len(pairs) >= 6, sorted(by_key)
+    for a, b in pairs:
+        assert a["p_adj"] + b["p_adj"] == pytest.approx(1, abs=1e-9), a["key"]
+        assert a["p_raw"] + b["p_raw"] == pytest.approx(1, abs=1e-9), a["key"]
+
+
+def test_player_leg_keeps_the_one_sided_shrink():
+    # Ann Striker started Northfield's last 14 matches (absent before) and scored 2+ in 1 of them
+    hist = {**HIST, HOME: [x.model_copy(update={"players": [PlayerMatch(
+        player_id="p1", name="Ann Striker", team_id=HOME, started=True, goals=2 if i == 0 else 0, assists=0)]
+        if i < 14 else []}) for i, x in enumerate(HIST[HOME])]}
+    out = assemble([market(family=F.PLAYER_GOALS, line=1.5, player="Ann Striker", yes=0.03, bid=0.02, mid="pg")],
+                   hist=hist)
+    leg = legs(out)["pg yes"]
+    assert (leg["n"], leg["p_raw"]) == (14, pytest.approx(1 / 14))
+    assert leg["p_adj"] == pytest.approx(1 / 14)   # 0.071, not 1 - s(13, 14) = 0.125
 
 
 def test_skips_no_ask_loading_and_player():

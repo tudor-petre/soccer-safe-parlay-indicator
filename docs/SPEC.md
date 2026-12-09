@@ -406,7 +406,18 @@ dropped (II, B, U19/U21/U23, W, Women, Femenino, Reserves, Castilla-style names)
 **Shrinkage** (as NBA). With $h$ hits in $n$ matches, prior mean $m = 0.80$ and prior weight
 $k = 10$ (`PRIOR_MEAN`, `PRIOR_WEIGHT`):
 
-\[ s(h, n) = \frac{h + k\,m'}{n + k}, \qquad m' = \min\!\left(m, \tfrac{h}{n}\right) \]
+\[ s(h, n) = \frac{h + k\,m'}{n + k}, \qquad m' = \min\!\left(m, \tfrac{h}{n}\right) \qquad (h/n \ge 0.5) \]
+\[ s(h, n) = 1 - s(n - h, n) \qquad (h/n < 0.5) \]
+
+Only the side with $h/n \ge 0.5$ is computed; its complement is $1 - p$, so a leg and its complement
+always sum to 1, through the blend and on pooled legs too (revision 2026-12-09, owner; before it the low
+side was left unshrunk and pairs summed to less than 1). Shrinkage is conservative on the ≥ 0.5 side, so the
+complement side is correspondingly generous (pulled up toward $1 - m = 0.2$ below a 20 % rate).
+The complement rule only applies where a complement can be published: **player legs** (YES only, 6.4) keep the
+one-sided formula above for every $h/n$ (`shrink_one_sided`), so a low-rate player leg is not pulled up.
+**Open items for v2:** rates in 0.2–0.8 are not shrunk at all ($m' = h/n$ there, so $s = h/n$); and the fixed
+0.8/0.2 prior should become market-specific base rates, since longshot spreads and totals are over-pulled today
+(pulled up toward 0.2 regardless of how rarely that market hits).
 
 **Opponent adjustment** (Claude's call, accepted by the owner). Why: a team's own history ignores who
 it plays, while the venue price does not. Ranking a team-only probability by edge would push to the
@@ -423,7 +434,7 @@ the opponent mirror's record $(h_o, n_o)$ from 7.2:
 - If the opponent mirror can't be computed (opponent unmatched, $n_o = 0$), the leg goes to
   Skipped with that reason; it is never ranked on the team's record alone.
 - **Pooled legs** (match totals, BTTS, draw, corners): $p_{\text{adj}} = s(h, n)$ and
-  $p_{\text{raw}} = h/n$ on the pooled sample. **Player legs:** $s(h, n)$ on the player's window.
+  $p_{\text{raw}} = h/n$ on the pooled sample. **Player legs:** the one-sided $s(h, n)$ on the player's window.
 - The leg detail shows both components (team and opponent, shrunk and raw) so the blend is visible.
 - **Known v1 limit: competition strength** (owner, step 6). Windows mix competitions and the blend doesn't weigh
   opposition quality, so a team that dominates a weaker league inflates its record and its mirror against a stronger

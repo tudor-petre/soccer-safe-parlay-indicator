@@ -31,8 +31,26 @@ def test_shrink():
     assert an.shrink(19, 20) == approx(0.9)    # (19 + 10*0.8) / 30, m' = 0.8
     assert an.shrink(12, 20) == approx(0.6)    # m' = min(0.8, 0.6): (12 + 6) / 30
     assert an.shrink(10, 10) == approx(0.9)    # (10 + 8) / 20
-    assert an.shrink(0, 5) == 0.0              # m' = 0
+    assert an.shrink(0, 5) == approx(2 / 15)   # low side: 1 - s(5, 5) = 1 - (5 + 8)/15
+    assert an.shrink(1, 20) == approx(0.1)     # 1 - s(19, 20) = 1 - 0.9
+    assert an.shrink(5, 10) == approx(0.5)     # h/n = 0.5 is the computed side: m' = 0.5
     assert an.shrink(0, 0) is None
+
+
+def test_shrink_one_sided():
+    assert an.shrink_one_sided(19, 20) == approx(0.9)   # same as shrink on the >= 0.5 side
+    assert an.shrink_one_sided(1, 14) == approx(1 / 14)  # m' = 1/14: not pulled up (shrink would give 0.125)
+    assert an.shrink_one_sided(0, 0) is None
+
+
+def test_complements_sum_to_one():
+    for n in range(1, 41):
+        for h in range(n + 1):
+            assert an.shrink(h, n) + an.shrink(n - h, n) == approx(1, abs=1e-9)
+            for no in range(1, 21):
+                for ho in range(no + 1):
+                    yes, no_ = an.blend(h, n, ho, no), an.blend(n - h, n, no - ho, no)
+                    assert yes[0] + no_[0] == approx(1, abs=1e-9) and yes[1] + no_[1] == approx(1, abs=1e-9)
 
 
 def test_blend_worked_example():

@@ -268,7 +268,8 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                 p_adj, p_raw, n = an.blend(s.team.h, s.team.n, s.opp.h, s.opp.n)
             else:
                 rec = s if kind == "player" else s.pooled
-                p_adj, p_raw, n = an.shrink(rec.h, rec.n), rec.h / rec.n, rec.n
+                shrink = an.shrink_one_sided if kind == "player" else an.shrink  # player legs have no complement
+                p_adj, p_raw, n = shrink(rec.h, rec.n), rec.h / rec.n, rec.n
             chosen = contracts[best[0]]
             cls = classify(p_adj, p_raw, n, major, chosen["ask"] > MAX_PRICE, kind != "player" and mixed)
             if cls is None:
@@ -289,7 +290,7 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                    "league": f.league_id, "kickoff": f.kickoff.isoformat(), "label": label, "kind": kind,
                    "family": m.family.value, "period": m.period, "line": m.line, "side": side,
                    "team": names.get(team) if kind != "pooled" else None, "player": m.player, "class": cls,
-                   "p_adj": _r(p_adj), "p_raw": _r(p_raw), "n": n,
+                   "p_adj": p_adj, "p_raw": p_raw, "n": n,  # unrounded: complements sum to 1
                    "team_h": s.team.h if kind != "player" else rec.h,
                    "team_n": s.team.n if kind != "player" else rec.n,
                    "opp_h": s.opp.h if kind != "player" else None, "opp_n": s.opp.n if kind != "player" else None,
