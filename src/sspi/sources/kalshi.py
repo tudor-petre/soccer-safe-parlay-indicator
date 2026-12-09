@@ -130,7 +130,8 @@ def parse_game(events: list[dict], milestone: dict, fees: dict[str, float]) -> l
     home, away = names or ("", "")
     ids = {home_id: home, away_id: away}
     base = dict(venue="kalshi", game_id=f"{league}-{code}", kickoff=_ts(milestone["start_date"]), league=league,
-                home=home, away=away, home_id=home_id, away_id=away_id)
+                league_name=details.get("league"), knockout=details.get("is_ko"), home=home, away=away,
+                home_id=home_id, away_id=away_id)
     out = []
     for ev in events:
         series = ev["series_ticker"]

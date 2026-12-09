@@ -249,4 +249,15 @@ def test_home_away_order_transliterates_nordic_and_polish_letters():
     ev["teams"][0]["name"], ev["teams"][1]["name"] = "FK Bodø/Glimt", "Jagiellonia Białystok"
     ev["title"] = "FK Bodo/Glimt vs. Jagiellonia Bialystok"
     assert all(m.skip_reason != "ambiguous home/away" for m in polymarket.parse_event(ev))
-    assert polymarket._fold("FC Nordsjælland Kasımpaşa") == "fc nordsjaelland kasimpasa"
+    assert polymarket.fold("FC Nordsjælland Kasımpaşa") == "fc nordsjaelland kasimpasa"
+
+
+def test_futures_with_more_than_two_teams_are_not_a_game():
+    ev = copy.deepcopy(EVENT)
+    ev["teams"] = ev["teams"] + [{"id": 3, "name": "Third FC"}]
+    ms = polymarket.parse_event(ev)
+    assert ms and all(m.skip_reason == "not a game" and m.family is None for m in ms)
+
+
+def test_league_label_carried():
+    assert {m.league_name for m in polymarket.parse_event(EVENT)} == {"TST"}

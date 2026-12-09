@@ -1,0 +1,5 @@
+# Name overrides for exact matching (SPEC 3, 8.2). Either side may be written in any spelling: both are
+# normalized (accents, case, punctuation, legal-form tokens such as FC) before lookup.
+# Format:  venue or FotMob spelling: the spelling it should equal
+teams: {}
+players: {}

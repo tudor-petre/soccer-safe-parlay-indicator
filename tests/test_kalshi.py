@@ -264,3 +264,10 @@ def test_dropped_futures_counted_by_series_ticker_not_a_guessed_split():
 
     _, st, _ = run(h2)
     assert st.dropped == {"KXTSTTOP": 1, "KXEPLLAST": 1}
+
+
+def test_milestone_league_name_and_knockout_flag_carried():
+    assert {(m.league_name, m.knockout) for m in parse().values()} == {("Test League", None)}
+    ms = copy.deepcopy(MILESTONE)
+    ms["details"]["is_ko"] = True
+    assert {m.knockout for m in parse(milestone=ms).values()} == {True}

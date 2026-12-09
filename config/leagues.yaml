@@ -1,0 +1,22 @@
+# Venue league -> FotMob league id (SPEC 8.2). Keys: "polymarket:<primaryTag slug>", "kalshi:<series league code>".
+# null = FotMob doesn't have this league (its games go to Skipped "stats source lacks this league").
+# A league missing from this file goes to Skipped "league not mapped".
+# Candidates: `uv run python scripts/dev/match.py --leagues` (confirm by hand: FotMob slugs collide).
+polymarket:epl: 47
+polymarket:lal: 87
+polymarket:bun: 54
+polymarket:sea: 55
+polymarket:lg1: 53
+polymarket:ucl: 42
+polymarket:uel: 73
+polymarket:mls: 130
+polymarket:uecl: 10216
+kalshi:EPL: 47
+kalshi:LALIGA: 87
+kalshi:BUNDESLIGA: 54
+kalshi:SERIEA: 55
+kalshi:LIGUE1: 53
+kalshi:UCL: 42
+kalshi:UEL: 73
+kalshi:UECL: 10216
+kalshi:MLS: 130

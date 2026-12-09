@@ -25,6 +25,11 @@ history can't price the extra chance extra time gives a future tie: in matches t
 corners / first-to-score sides that extra time can only help are computed incl. extra time, the sides it can
 hurt are Skipped (6.4, 7.2, 9).
 
+Revision 2026-12-09 (step 5, `docs/DATA_SOURCES.md` "Step 5 findings"): FotMob has no public date page, so venue
+games find their fixture through a hand-reviewed venue league → FotMob league map and league pages (owner) (5, 8.2);
+game, team and player matching rules (6.5); how "can go to extra time" is decided (7.2); canonical key details (6.4);
+Skipped reasons (9).
+
 ---
 
 ## 1. Intent
@@ -181,7 +186,10 @@ What's different from the NBA/NFL apps:
 - **Only source: FotMob's public pages.** `src/sspi/sources/fotmob.py` reads the server-rendered
   `__NEXT_DATA__` JSON (`props.pageProps`) of the public pages; field paths are in
   `docs/DATA_SOURCES.md` (S7) [verified 2026-12-09, locally and from a GitHub Actions runner, S1/S7]:
-  - League: `/leagues/{id}/overview/{slug}` → `fixtures.allMatches[]`.
+  - League: `/leagues/{id}/overview/{slug}` → `fixtures.allMatches[]` (upcoming fixtures with ids, kickoff, team ids
+    and names, round) and `playoff` (knockout bracket). Used to find the fixture of each venue game (6.5); cached,
+    refetched after 12 h (`LEAGUE_LIST_MAX_AGE_HOURS`), spent from the run budget before team pages. FotMob has no
+    public page listing all matches of a date (its date list needs the signed API).
   - Team fixtures: `/teams/{id}/overview/{slug}` → `fallback["team-{id}"].fixtures.allFixtures` (current
     season only, all competitions, FT score only). The earlier-seasons link `previousFixturesUrl` answers 400
     without a signature, so it is not used (owner, 2026-12-09).
@@ -288,13 +296,39 @@ to extra time, as defined in 7.2) [rules verified 2026-12-09, S8b]:
 the player starts) and a Kalshi player market (any appearance counts) on the same player and line are
 separate legs with separate hit rates (7.1) and are never merged by this dedupe.
 
-Each outcome gets a canonical key `(game, period, outcome type, team or none, line, direction)`; when
-contracts don't settle the same for that match (player markets always), the key also includes the venue.
+Each outcome gets a canonical key `(game, period, outcome type, team position or none, line, direction)`, where
+game = the FotMob match id and team position = home/away of the matched fixture. Spreads are keyed from the home team:
+(away, L, yes) ≡ (home, −L, no), so Kalshi NO on "Southport wins by more than 1.5" and Polymarket YES on
+"Northfield +1.5" share a key. When contracts don't settle the same for that match, the key also includes the venue:
+player markets always (plus the player), Kalshi's extra-time families (corners, team corners, first to score, no goal)
+in a match that can go to extra time. Legs keep every contract; the YES side is kept even without an ask (step 6
+sends a leg with no ask anywhere to Skipped), a NO side only with the venue's NO ask, never for player markets.
 All contracts with the same key become one leg; its price is the **cheapest all-in cost** among them
 (7.3 `cheaper()` extended to n contracts), and the leg detail lists every equivalent contract with
 its venue, side and ask. Equivalence is decided only from parsed market type, period, team and
 line, never from titles alone. A contract whose equivalence can't be decided stays a separate leg
 and gets a grey flag.
+
+### 6.5 Matching games, teams and players (step 5, owner's rules)
+Deterministic, never similarity-based (`matching.py`). Names are normalized: accents folded (incl. ø ł æ ı), case,
+punctuation, and legal-form tokens dropped (`NAME_DROP_TOKENS`: FC, CF, SC, AFC, AC, …). Team qualifiers are never
+dropped (II, B, U19/U21/U23, W, Women, Femenino, Reserves, Castilla-style names): "Real Madrid" ≠ "Real Madrid II".
+`config/aliases.yaml` overrides names (teams, players), both sides normalized.
+- **League map:** `config/leagues.yaml` maps `polymarket:<code>` / `kalshi:<league>` to a FotMob league id, hand-
+  confirmed (`scripts/dev/match.py --leagues` proposes ids from FotMob's league sitemap; slugs collide). `null` =
+  FotMob lacks the league ("stats source lacks this league"); absent = "league not mapped".
+- **Game ↔ FotMob fixture:** kickoffs equal within `KICKOFF_TOL` (15 min; measured equal on all 161 matched games),
+  the fixture in the game's mapped league, and at least one team's normalized name equal (FotMob name or short name)
+  with home/away positions agreeing; the other team is then identified by position. Exactly one fixture must qualify
+  and no other game of the same venue may claim it, else "ambiguous match"; none = "no stats match: team".
+- **Polymarket ↔ Kalshi:** same rule, and both leagues must map to the same FotMob league; when either is unmapped or
+  null, both names must be equal. A Polymarket game and a Kalshi game that don't pair by name but each match the same
+  fixture are one game. Two venue views pointing to different fixtures = "ambiguous match".
+- **Players:** the venue name, normalized, must equal exactly one player's normalized name among the players who
+  appeared for that team in its FotMob history (both teams when the venue gives none); otherwise "no stats match:
+  player" or "ambiguous player name".
+- Futures listed as soccer events (e.g. Polymarket "MLS Eastern Conference Champion", more than two teams) are
+  "not a game".
 
 ## 7. Metrics
 
@@ -337,6 +371,12 @@ and gets a grey flag.
 - NO-side legs (6.4) invert both the team's hit definition and the opponent mirror.
 - Team markets use the regulation score, in league and knockout matches alike (all team-market rules
   on both venues say 90 min + stoppage), with one exception:
+- **Can a match go to extra time** (`matching.can_go_to_et`, step 5): yes on any sign of a knockout match: a
+  "to advance" market on either venue, Kalshi's milestone `is_ko`, or FotMob's round data (the match is in the league
+  page's `playoff` bracket and isn't the first leg of a two-legged tie, or its round is a bracket stage). No only on a
+  sign it can't (a numbered round outside the bracket, e.g. league rounds and the UCL league phase; Kalshi `is_ko`
+  false) and no sign it can. Unknown = yes. FA Cup rounds are numbered like league rounds, so the bracket decides,
+  not the number. A first leg with a "to advance" market counts as yes (conservative: only Skips more).
 - **Kalshi total corners, team corners, first team to score and no goal** settle on the whole game
   including extra time. FotMob separates extra time in past matches [verified 2026-12-09, step 3]: corners
   `All` includes the extra-time halves, regulation = `FirstHalf + SecondHalf`; goals with minute > 90 are
@@ -433,9 +473,9 @@ GitHub repo (public)
 ### 8.2 refresh.yml (one job, `concurrency: refresh`, 30-min timeout)
 1. **Discover** open soccer games and markets on Polymarket US and Kalshi for the next 7 days
    (New York dates). Gateway calls spaced ≥ 2 s (`GATEWAY_MIN_INTERVAL`), honour `Retry-After`.
-2. **Match** markets across venues and to stats-source teams/players (exact, normalized), then
-   **dedupe** equivalent contracts (6.4). A hand-editable `config/aliases.yaml` overrides names that
-   differ.
+2. **Match** markets across venues and to stats-source teams/players (exact, normalized, 6.5), via the
+   venue league → FotMob league map `config/leagues.yaml` and FotMob league pages, then **dedupe** equivalent
+   contracts (6.4). A hand-editable `config/aliases.yaml` overrides names that differ.
 3. **Fetch history** from FotMob: restore the cache with `restore-keys: fotmob-`, fetch only finished
    matches not in it, save under `fotmob-${{ github.run_id }}` (section 5). An empty cache is normal
    after a long pause.
@@ -523,8 +563,9 @@ explained in plain words with their numbers, the market's rules text.
 "Over 1.5 goals", "BTTS", "Over 8.5 corners"…), each listing the top teams by hit rate; standings with
 form pills.
 
-**Skipped tab:** markets not shown, grouped by reason (no stats match, opponent mirror unavailable,
-not a threshold market, obscure league below 90%/10 games, no ask, ambiguous name, stats source lacks
+**Skipped tab:** markets not shown, grouped by reason (no stats match: team / player, ambiguous match, ambiguous
+player name, not a game, league not mapped, stats source lacks this league, opponent mirror unavailable,
+not a threshold market, obscure league below 90%/10 games, no ask, stats source lacks
 corners/player stats for this league, history loading, settles including extra time; history can't price
 it, unsupported line (push possible), no past matches), with counts.
 
@@ -620,14 +661,18 @@ merge in matches that can't go to extra time); Polymarket discovery via the socc
 knockout ties go to Skipped (step 3: only the sides extra time can hurt; the sides it can only help are computed
 incl. extra time, 7.2). Step 3: FotMob history from the
 current season only plus cached older records; complete = all reachable fetched; <48 h records refetched with
-leftover budget; budget priority major leagues then soonest kickoff.
+leftover budget; budget priority major leagues then soonest kickoff. Step 5: venue league → FotMob league map (no FotMob
+date page); matching rules in 6.5 (one equal name by position; venue pairing needs the same FotMob league or both
+names; qualifiers never dropped).
 
 **Claude's calls (check these):** 20-match / 20-start (Polymarket) / 20-appearance (Kalshi) windows; pooled two-team samples for match
 markets; `SAFE_P_MIN` 0.75, `MIN_HIT_RATE` 0.80, `MIN_GAMES` 8; `WIDE_SPREAD` 0.05; flags in 7.5 and
 their thresholds incl. `OPP_DISAGREE` 0.30; `OPP_WEIGHT` 0.5; extending the opponent mirror from
 team-goal legs to winner, spread and first-to-score legs; Skipping team legs with no opponent
 mirror; 15-minute schedule and the 36-hour early skip; 1 request/s to stats sources; including the
-combo checker; repo name; leaving Statz out; including NO sides (6.4).
+combo checker; repo name; leaving Statz out; including NO sides (6.4); `KICKOFF_TOL` 15 min; merging a
+Polymarket and a Kalshi game that each match the same fixture; the can-go-to-extra-time signals and their precedence
+(7.2).
 
 ## 15. Suggested build order (for the step-by-step guide)
 0. Repo, `CLAUDE.md` (section 3 + stack), `docs/SPEC.md` (this file), uv + web scaffolding.
@@ -638,7 +683,8 @@ combo checker; repo name; leaving Statz out; including NO sides (6.4).
    they can be separated (an extra-time period or per-event corner times). If they can, revisit the
    knockout-tie Skipped rule in 7.2.
 4. `markets.py` hit functions and opponent mirrors, and `analytics.py` (hand-worked tests). (Done 2026-12-09.)
-5. Matching (venues ↔ venues ↔ stats), canonical outcome keys and dedupe, and Skipped reasons.
+5. Matching (venues ↔ venues ↔ stats), canonical outcome keys and dedupe, and Skipped reasons. (Done 2026-12-09:
+   no FotMob date page, league map chosen; 6.5.)
 6. `board.py` + `refresh.py` writing the JSON files; run locally end to end.
 7. `refresh.yml` + `gh-pages` deploy; first public deploy with snapshot prices (this is architecture A).
 8. UI: main page and board table.

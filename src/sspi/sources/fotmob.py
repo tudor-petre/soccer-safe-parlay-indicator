@@ -16,8 +16,16 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel
 
-from sspi.config import (FINAL_AFTER_HOURS, FOTMOB_CACHE, FOTMOB_RUN_BUDGET, FRIENDLY_LEAGUE_IDS,
-                         MATCH_DONE_HOURS, TEAM_LIST_MAX_AGE_HOURS, TEAM_WINDOW)
+from sspi.config import (
+    FINAL_AFTER_HOURS,
+    FOTMOB_CACHE,
+    FOTMOB_RUN_BUDGET,
+    FRIENDLY_LEAGUE_IDS,
+    LEAGUE_LIST_MAX_AGE_HOURS,
+    MATCH_DONE_HOURS,
+    TEAM_LIST_MAX_AGE_HOURS,
+    TEAM_WINDOW,
+)
 from sspi.models import Goal, Match, PlayerMatch, SourceStatus
 from sspi.sources._http import Blocked, Throttle
 
@@ -61,6 +69,60 @@ def parse_team_fixtures(pp: dict, team_id: str) -> list[FixtureRef]:
             continue
         out.append(FixtureRef(id=str(f["id"]), kickoff=_ts(st["utcTime"]), finished=bool(st.get("finished")),
                               league_id=league))
+    return out
+
+
+class Fixture(BaseModel):
+    """An upcoming fixture from a league page (venue games are matched to these, SPEC 8.2)."""
+
+    id: str
+    kickoff: datetime
+    league_id: str
+    home_id: str
+    home: str
+    home_short: str | None = None
+    away_id: str
+    away: str
+    away_short: str | None = None
+    round: str | None = None
+    can_go_to_et: bool | None = None  # from FotMob's round data alone; None = unknown
+
+
+class LeagueList(BaseModel):
+    league_id: str
+    fetched_at: datetime
+    fixtures: list[Fixture]
+
+
+def parse_league_fixtures(pp: dict) -> list[Fixture]:
+    """League page -> upcoming fixtures with FotMob's view of whether each can go to extra time.
+
+    The `playoff` bracket marks knockout matches (FA Cup rounds are numbered "1", "2", ... like league rounds):
+    a bracket match can go to extra time unless it is the first leg of a two-legged tie (`bestOf` 2); a fixture
+    whose round is a bracket stage but isn't listed yet can; a numbered round outside the bracket can't
+    (league rounds, UCL league phase); anything else is unknown.
+    """
+    league = str(pp["details"]["id"])
+    rounds = (pp.get("playoff") or {}).get("rounds") or []
+    stages = {str(r.get("stage")) for r in rounds}
+    first_leg = {}
+    for r in rounds:
+        for mu in r.get("matchups") or []:
+            legs = sorted(mu.get("matches") or [], key=lambda m: (m.get("status") or {}).get("utcTime") or "")
+            for i, m in enumerate(legs):
+                first_leg[str(m["matchId"])] = mu.get("bestOf") == 2 and i == 0
+    out = []
+    for f in pp["fixtures"]["allMatches"]:
+        st = f["status"]
+        if st.get("finished") or st.get("cancelled"):
+            continue
+        fid, rnd = str(f["id"]), None if f.get("round") is None else str(f["round"])
+        et = (not first_leg[fid] if fid in first_leg else True if rnd in stages
+              else False if rnd and rnd.isdigit() else None)
+        out.append(Fixture(id=fid, kickoff=_ts(st["utcTime"]), league_id=league, home_id=str(f["home"]["id"]),
+                           home=f["home"]["name"], home_short=f["home"].get("shortName"),
+                           away_id=str(f["away"]["id"]), away=f["away"]["name"],
+                           away_short=f["away"].get("shortName"), round=rnd, can_go_to_et=et))
     return out
 
 
@@ -213,6 +275,24 @@ class FotMob:
             return tl, False
         self._write("teams", team_id, tl)
         return tl, True
+
+    def league_fixtures(self, league_id: str) -> list[Fixture] | None:
+        """Upcoming fixtures of a league, cached for LEAGUE_LIST_MAX_AGE_HOURS. A failed refetch keeps the older
+        list (fixture ids and kickoffs, not prices); None when there is no list at all."""
+        ll = self._read("leagues", league_id, LeagueList)
+        if ll and self.now - ll.fetched_at <= timedelta(hours=LEAGUE_LIST_MAX_AGE_HOURS):
+            self.cached += 1
+            return ll.fixtures
+        pp = self._page(f"/leagues/{league_id}/overview/x")  # any slug works
+        if pp is None:
+            return ll and ll.fixtures
+        try:
+            ll = LeagueList(league_id=league_id, fetched_at=self.now, fixtures=parse_league_fixtures(pp))
+        except (KeyError, TypeError, ValueError):
+            self.errors += 1
+            return ll and ll.fixtures
+        self._write("leagues", league_id, ll)
+        return ll.fixtures
 
     def _fetch_match(self, match_id: str) -> Match | None:
         pp = self._page(f"/match/{match_id}")

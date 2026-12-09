@@ -41,6 +41,8 @@ class Market(BaseModel):
     game_id: str
     kickoff: datetime
     league: str
+    league_name: str | None = None  # venue's league label (Kalshi milestone `details.league`, Polymarket tag label)
+    knockout: bool | None = None  # Kalshi milestone `details.is_ko`
     home: str
     away: str
     home_id: str | None = None

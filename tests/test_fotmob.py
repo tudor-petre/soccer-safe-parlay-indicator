@@ -314,3 +314,62 @@ def test_only_public_pages_never_api_or_signed_header(tmp_path):
     for r in site.requests:
         assert r.url.host == "www.fotmob.com" and not r.url.path.startswith("/api/")
         assert "x-mas" not in r.headers
+
+
+# ---------- league pages (upcoming fixtures, extra-time view) ----------
+
+def lfx(fid, rnd, kickoff="2026-12-12T15:00:00.000Z", finished=False, home=N, away=S):
+    return {"id": fid, "round": rnd, "roundName": rnd,
+            "home": {"id": home[0], "name": home[1], "shortName": home[1][:5]},
+            "away": {"id": away[0], "name": away[1]}, "status": {"utcTime": kickoff, "finished": finished}}
+
+
+def bracket(*matchups):
+    """matchups: (stage, bestOf, [(matchId, utcTime), ...])."""
+    return {"rounds": [{"stage": stage, "matchups": [{}, {"bestOf": best, "matches": [
+        {"matchId": int(i), "status": {"utcTime": t}} for i, t in ms]}]} for stage, best, ms in matchups]}
+
+
+def league_pp(fixtures, playoff=None):
+    return {"details": {"id": 900, "type": "league"}, "fixtures": {"allMatches": fixtures}, "playoff": playoff}
+
+
+def test_league_fixtures_extra_time_from_round_data():
+    pp = league_pp([
+        lfx("1", "7"),  # numbered league round outside the bracket: can't
+        lfx("2", "3"),  # FA-Cup-style numbered knockout round, listed in the bracket: can
+        lfx("3", "1/8"),  # first leg of a two-legged tie: can't
+        lfx("4", "1/8", "2026-12-19T15:00:00.000Z"),  # second leg: can
+        lfx("5", "playoff"),  # bracket stage, match not listed yet: can
+        lfx("6", "Group A"),  # unknown
+        lfx("7", "7", finished=True),  # finished: not upcoming
+    ], bracket(("3", 0, [("2", "2026-12-12T15:00:00Z")]),
+               ("1/8", 2, [("4", "2026-12-19T15:00:00Z"), ("3", "2026-12-12T15:00:00Z")]),
+               ("playoff", 2, [])))
+    fx = {f.id: f for f in fotmob.parse_league_fixtures(pp)}
+    assert {i: f.can_go_to_et for i, f in fx.items()} == {"1": False, "2": True, "3": False, "4": True, "5": True,
+                                                         "6": None}
+    f = fx["1"]
+    assert (f.league_id, f.home_id, f.home, f.home_short, f.away_id, f.away_short, f.round) == \
+        ("900", "1", "Northfield", "North", "2", None, "7")
+    assert f.kickoff == datetime(2026, 12, 12, 15, 0, tzinfo=UTC)
+    assert fotmob.parse_league_fixtures(league_pp([lfx("1", "7")]))[0].can_go_to_et is False  # no playoff at all
+
+
+def test_league_fixtures_cached_for_max_age(tmp_path):
+    site = Site({"/leagues/900/overview/x": league_pp([lfx("1", "7")])})
+    assert [f.id for f in client(site, tmp_path).league_fixtures("900")] == ["1"]
+    assert [f.id for f in client(site, tmp_path, now=NOW + timedelta(hours=12)).league_fixtures("900")] == ["1"]
+    assert len(site.requests) == 1
+    later = client(site, tmp_path, now=NOW + timedelta(hours=13))
+    later.league_fixtures("900")
+    assert len(site.requests) == 2 and later.fetched == 1
+
+
+def test_league_fixtures_failed_refetch_keeps_older_list_none_without(tmp_path):
+    site = Site({"/leagues/900/overview/x": league_pp([lfx("1", "7")])})
+    client(site, tmp_path).league_fixtures("900")
+    site.pages.clear()
+    assert [f.id for f in client(site, tmp_path, now=NOW + timedelta(days=1)).league_fixtures("900")] == ["1"]
+    assert client(site, tmp_path).league_fixtures("901") is None
+    assert client(site, tmp_path, budget=0).league_fixtures("902") is None

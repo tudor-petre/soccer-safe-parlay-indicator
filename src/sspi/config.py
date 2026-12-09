@@ -1,5 +1,6 @@
 """Every threshold and list named in docs/SPEC.md, with its spec value and section."""
 
+from datetime import timedelta
 from pathlib import Path
 
 # Leagues
@@ -59,3 +60,12 @@ FINAL_AFTER_HOURS = 48  # a match record fetched this long after kickoff is fina
 TEAM_LIST_MAX_AGE_HOURS = 24  # a team with an upcoming game refetches its fixture list after this
 MATCH_DONE_HOURS = 3  # a listed match is assumed over this long after kickoff
 FRIENDLY_LEAGUE_IDS = {"489", "114"}  # FotMob "Club Friendlies", "Friendlies": not competitive
+LEAGUE_LIST_MAX_AGE_HOURS = 12  # a league page (upcoming fixtures, round data) is refetched after this
+
+# Matching (§3 exact matching, §6.4, §8.2)
+ALIASES = Path("config/aliases.yaml")  # hand-edited name overrides: teams, players
+LEAGUES = Path("config/leagues.yaml")  # venue league -> FotMob league id (null = FotMob doesn't have it)
+KICKOFF_TOL = timedelta(minutes=15)  # measured: venue and FotMob kickoffs equal on 45/45 games (step 5)
+# legal-form tokens dropped when normalizing names. Never team qualifiers (II, B, U21, Women, Reserves, ...)
+NAME_DROP_TOKENS = {"fc", "cf", "sc", "afc", "ac", "as", "ss", "ssc", "fk", "sk", "if", "bk", "cd", "ud", "sd",
+                    "sv", "club"}

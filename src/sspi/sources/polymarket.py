@@ -1,12 +1,12 @@
 """Polymarket US discovery + event markets -> Market (SPEC 4.1, DATA_SOURCES S5/S8)."""
 
 import time
-import unicodedata
 from datetime import datetime, timedelta
 
 import httpx
 
 from sspi.config import DISCOVERY_DAYS, GATEWAY_MIN_INTERVAL
+from sspi.matching import SKIP_NOT_A_GAME, fold
 from sspi.models import Family, Market, SourceStatus, labels
 from sspi.sources._http import Throttle
 
@@ -43,16 +43,6 @@ NOT_THRESHOLD = {
 LINED = {F.SPREAD, F.TOTAL, F.TEAM_TOTAL, F.CORNERS, F.PLAYER_GOALS}
 TEAM_REQUIRED = {F.WINNER, F.SPREAD, F.TEAM_TOTAL, F.FIRST_TO_SCORE}
 
-
-# letters NFKD does not decompose (seen live: Bodø, Białystok, Nordsjælland, Kasımpaşa)
-_LETTERS = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "æ": "ae", "Æ": "AE", "ı": "i", "đ": "d",
-                          "Đ": "D", "ß": "ss", "œ": "oe", "Œ": "OE", "þ": "th", "ð": "d"})
-
-
-def _fold(s: str) -> str:
-    """Accents and case only (no fuzzy matching)."""
-    s = unicodedata.normalize("NFKD", s.translate(_LETTERS))
-    return "".join(c for c in s if not unicodedata.combining(c)).casefold().strip()
 
 
 def _ts(s: str) -> datetime:
@@ -104,11 +94,11 @@ def parse_event(ev: dict) -> list[Market]:
     teams = ev.get("teams") or []
     names = {str(t["id"]): t["name"] for t in teams}
     title = ev.get("title", "").split(" vs. ")
-    ok = len(teams) == 2 and len(names) == 2 and [_fold(x) for x in title] == [_fold(t["name"]) for t in teams]
+    ok = len(teams) == 2 and len(names) == 2 and [fold(x) for x in title] == [fold(t["name"]) for t in teams]
     home, away = (teams + [{}, {}])[:2]
     base = dict(
         venue="polymarket", game_id=ev["slug"], kickoff=_ts(ev["startDate"]),
-        league=(ev.get("primaryTag") or {}).get("slug", ""),
+        league=(ev.get("primaryTag") or {}).get("slug", ""), league_name=(ev.get("primaryTag") or {}).get("label"),
         home=home.get("name", ""), away=away.get("name", ""),
         home_id=str(home["id"]) if "id" in home else None, away_id=str(away["id"]) if "id" in away else None,
     )
@@ -117,7 +107,10 @@ def parse_event(ev: dict) -> list[Market]:
         if m.get("closed") or not m.get("active", True):
             continue
         sides = {s.get("long"): s for s in m.get("marketSides", [])}
-        parsed = _classify(m, sides.get(True, {}), names) if ok else {"skip_reason": "ambiguous home/away"}
+        if len(teams) != 2:  # futures such as "MLS Eastern Conference Champion"
+            parsed = {"skip_reason": SKIP_NOT_A_GAME}
+        else:
+            parsed = _classify(m, sides.get(True, {}), names) if ok else {"skip_reason": "ambiguous home/away"}
         out.append(Market(
             **base, **parsed, market_id=m["slug"],
             yes_ask=_price(m.get("bestAskQuote")), yes_bid=_price(m.get("bestBidQuote")),

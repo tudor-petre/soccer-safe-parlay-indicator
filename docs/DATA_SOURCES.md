@@ -337,3 +337,46 @@ At 1 team page + 20 × (0.6 with league peers sharing pages … 1.0 with none) m
 merge. Major leagues come first: about 200 teams ≈ 3–4k pages ≈ 15 runs.
 After that, the steady state is about 1 team page + 1 match page per team per match played.
 Sustained volume from GitHub's runners is still untested (S1 covered 3 pages).
+
+## Step 5 findings (2026-12-08 ET / 2026-12-09 UTC, matching)
+
+**No public "all matches on a date" page.** `GET https://www.fotmob.com/?date=20261209` and `/matches?date=20261209`
+→ 200 (320 KB), but `props.pageProps` holds only `appFallback` (translation tables); the match list is loaded in
+the browser from `/api/data/matches?date=20261209` → **401** unsigned (SPEC 5: never signed). `/matches/date/20261209`
+→ 404. Sitemaps (`/sitemap.xml` → `sitemap/en/{matches,leagues,teams,…}.xml`): `matches/*.xml` (80 files) list
+pairing URLs only (`/matches/{a}-vs-{b}/{code}`, no id or kickoff); `leagues/*.xml` (11 files) list every
+`/leagues/{id}/overview/{slug}`, used only to propose league ids. **Owner decision (2026-12-08): venue league →
+FotMob league map (`config/leagues.yaml`), league pages for fixtures.**
+
+**League page upcoming fixtures** (`/leagues/{id}/overview/x` → `fixtures.allMatches[]`): `id, round, roundName,
+home{id,name,shortName}, away{…}, status{utcTime, finished, cancelled}, eliminatedTeamId`. `details.type` is `league`
+for EPL, LaLiga, UCL, UEL, FA Cup and MLS alike: not a cup marker. Round data:
+
+| League | `round` values | `playoff` |
+|---|---|---|
+| EPL 47 | `1`–`38` | null |
+| UCL 42 (2025/26) | league phase `1`–`8`; then `playoff`, `1/8`, `1/4`, `1/2`, `final` | `rounds[].stage` = the knockout rounds; matchups `bestOf: 2`, `matches[]` with `matchId`, `status.utcTime` |
+| FA Cup 132 | **`1`, `2`, `3` (numbered knockout rounds)** | stages `1`, `2`, … with the matches; `bestOf: 0` (single match) |
+| MLS 130 (2025) | `1`–`34`, then `1/16`, `1/8`, `1/4`, `1/2`, `final` | the play-off rounds |
+
+So a numbered round does not mean "can't go to extra time". Rule used (`fotmob.parse_league_fixtures`): a match in the
+bracket can, unless it is the first leg of a `bestOf: 2` tie; a round equal to a bracket stage can (match not listed
+yet); a numbered round outside the bracket can't; else unknown. Upcoming UCL knockout matchups list no matches yet.
+
+**Kickoffs.** 451 Polymarket events vs 7 FotMob league pages: 45 pairs with an equal name, all Δ = 0 min. Full run
+(`scripts/dev/match.py`, majors mapped): 161 venue ↔ FotMob matches, all Δ = 0. `KICKOFF_TOL` = 15 min.
+
+**Kalshi milestones** also carry `details.is_ko` (knockout flag), `details.league` (league name, e.g. "Premier League",
+"EPL", "Serie C") and `tie_id`. `is_ko` and the name are now on `Market` (`knockout`, `league_name`).
+
+**First matching run** (`scripts/dev/match.py`, 2026-12-09 ~03:00 UTC, the 9 major leagues mapped on both venues):
+Polymarket 433 games → 73 matched to FotMob, 120 paired across venues, 335 league not mapped, 23 no stats match
+(names, see below), 2 not a game. Kalshi 555 → 88 matched, 460 league not mapped, 7 no stats match.
+- Name styles: Polymarket often uses official long names ("BV Borussia 09 Dortmund", "FC Internazionale Milano",
+  "Sport Lisboa e Benfica"); Kalshi short or transliterated names ("Bodoe/Glimt", "M´gladbach", "Saint Louis");
+  FotMob common names. A game matches on one equal team, so most games match; aliases fill the rest.
+- A Polymarket and a Kalshi game can share no equal name ("Racing Club de Lens v FK Bodø/Glimt" / "Lens v
+  Bodoe/Glimt") yet each match the same FotMob fixture by a different team: they are one game (merged), not
+  ambiguous. Two games from the same venue claiming one fixture stay ambiguous.
+- League-name candidates from the sitemap collide: Kalshi `BUNDESLIGA` → slug `bundesliga` = **38 (Austria)**, not 54;
+  `LIGUE1` → 516. Every mapping is hand-confirmed.
