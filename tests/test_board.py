@@ -206,6 +206,14 @@ def test_match_file_lists_each_match_once_and_legs_reference_them(tmp_path):
     assert pooled["refs"][:2] == [[0, 0], [1, 0]] and len(pooled["refs"]) == 40   # newest first, both tables
     assert mf["rules"][by["p yes"]["contracts"][0]["rules"]] == "rules p"
     assert by["p no"]["contracts"][0]["rules"] == by["p yes"]["contracts"][0]["rules"]   # same text stored once
+    assert w["team"]["values"][:2] == ["1", "1"] and w["opp"]["values"][0] == "3"   # goals vs the 0.5 line
+    # 7.3 worked example: 19/20 -> (19 + 8)/30 = 0.900, 12/20 -> (12 + 6)/30 = 0.600, blend 0.750
+    c = by["p yes"]["components"]
+    assert (c["team_s"], c["opp_s"], c["w"]) == (pytest.approx(0.9), pytest.approx(0.6), 0.5)
+    assert abs(c["w"] * c["team_s"] + (1 - c["w"]) * c["opp_s"] - by["p yes"]["p_adj"]) < 1e-12
+    assert "components" not in by["t yes"]   # pooled: p_adj = s(h, n), nothing to blend
+    assert "components" not in legs(out)["p yes"]   # detail only, the day file is unchanged
+    assert mf["h2h"] == []   # Northfield and Southport never met in the synthetic windows
     form = mf["form"][HOME]["scored 1+"]
     assert (form["h"], form["n"]) == (19, 20)
     text = json.dumps(out)
@@ -213,6 +221,16 @@ def test_match_file_lists_each_match_once_and_legs_reference_them(tmp_path):
         assert raw not in text
     card = next(c for c in out["leagues"]["47"]["cards"] if c["label"] == "Team over 0.5 goals")
     assert card["teams"][0] == {"team": "Northfield", "h": 19, "n": 20}
+
+
+def test_h2h_lists_each_meeting_once_newest_first():
+    # meeting 900 (newest, in both windows) and 901 (only in Southport's window, Northfield's shortened to 19)
+    meet = m(900, HOME, AWAY, (2, 1), 1)
+    old = m(901, AWAY, HOME, (0, 0), 200)
+    hist = {HOME: [meet] + HIST[HOME][:18], AWAY: [meet] + HIST[AWAY][:18] + [old]}
+    mf = assemble([market("polymarket", yes=0.60, mid="p", no=0.41)], hist=hist)["matches"]["5001"]
+    assert mf["h2h"] == [[0, 0], [1, 19]]
+    assert mf["matches"][0][0]["score"] == "2-1" and mf["matches"][1][19]["ha"] == "H"
 
 
 def test_write_creates_files_and_clears_stale_ones(tmp_path):

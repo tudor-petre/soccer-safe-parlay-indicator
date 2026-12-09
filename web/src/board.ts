@@ -29,6 +29,8 @@ export type Filters = { safeP: number; minHit: number; minGames: number; maxPric
 // Used only while the deployed index.json predates these fields (mirror of src/sspi/config.py).
 export const FALLBACK_THRESHOLDS: Thresholds = { SAFE_P_MIN: 0.75, MIN_HIT_RATE: 0.8, MIN_GAMES: 8, MAX_PRICE: 0.95, LOW_P: 0.2 }
 
+export const leagueName = (g: Pick<Game, 'league' | 'league_id'>) => g.league ?? `League ${g.league_id}`
+
 export const crossLeague = (l: Leg) => l.flags.some((f) => f.code === 'different_leagues')
 export const longshot = (l: Leg, t: Thresholds) => l.p_adj < t.LOW_P
 /** Edges that don't compare with the rest: shown greyed and ranked below them. */
@@ -73,9 +75,17 @@ export function visible(legs: Leg[], view: View, filters: Filters, t: Thresholds
 
 /** Featured: the best safe leg with a positive edge and no orange or red flag (so no different_leagues or
  * big_edge), or null ("no featured leg today"). */
+export const serious = (l: Leg) => l.flags.some((f) => f.level === 'orange' || f.level === 'red')
+
 export function featured(legs: Leg[], t: Thresholds): Leg | null {
-  const serious = (l: Leg) => l.flags.some((f) => f.level === 'orange' || f.level === 'red')
   return rank(legs.filter((l) => l.class === 'safe' && !serious(l) && l.edge_adj > 0), t)[0] ?? null
+}
+
+/** A game row's best edge, with Featured's flag rule: the first ranked leg without an orange or red flag. If every
+ * leg has one, the top-ranked leg comes back greyed (shown with its flag dot). `ranked` must already be rank()ed. */
+export function bestEdge(ranked: Leg[]): { leg: Leg; greyed: boolean } | null {
+  const ok = ranked.find((l) => !serious(l))
+  return ok ? { leg: ok, greyed: false } : ranked[0] ? { leg: ranked[0], greyed: true } : null
 }
 
 export function hue(id: string): number {

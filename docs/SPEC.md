@@ -629,6 +629,10 @@ opponent components, edges, the window as a game-by-game list (date, opponent, H
 value vs line) for the team and for the opponent mirror, split by competition and home/away, flags
 explained in plain words with their numbers, the market's rules text.
 
+*Step 9 (owner):* a game row's best edge uses Featured's flag rule (first ranked leg without an orange or red flag;
+if none, the top-ranked edge greyed with its flag dot). Board and Featured clicks open the leg detail. Match file adds
+the value compared with the line for every window, the blend's shrunk parts (`components`) and `h2h`.
+
 **League page:** grid of cards like FotMob's team-stats grid, one per market type ("Team scores 1+",
 "Over 1.5 goals", "BTTS", "Over 8.5 corners"…), each listing the top teams by hit rate; standings with
 form pills.
@@ -765,7 +769,10 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
 7.5. Forward-test ledger (8.5): `MODEL_VERSION` + `docs/CHANGELOG-model.md`, record/freeze, grade, stats, orphan
    `ledger` branch pushed from `refresh.yml`. No UI. (Built 2026-12-09.)
 8. UI: main page and board table. (Built 2026-12-09: table virtualized, 1440 px checked with Playwright.)
-9. UI: match page, leg detail, league page, Skipped tab.
+9. UI: match page, leg detail, league page, Skipped tab. (Built 2026-12-09: hash routes `#/match/{id}[?tab=…][&leg={key}]`,
+   `#/league/{id}[?date=]`, `#/skipped`; match files load only when a match or leg opens. Lineup tab deferred (needs new
+   FotMob fetching); league page shows the date's game cards only (no standings, no market cards yet); H2H covers
+   meetings within the two published last-20 windows. Checked at 1440 and 390 px with Playwright.)
 10. Live price layer (`pricing.ts` + shared vectors), Polymarket only (S3 passed, S4 failed).
 11. Combo checker.
 12. Audit against this doc; screenshot check at 1440 px.

@@ -1,20 +1,17 @@
 // Main page and board table (SPEC 9, step 8). Displays published numbers only; filters hide and show
 // published legs and never compute probabilities (SPEC 3).
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BoardTable } from './BoardTable'
 import {
   type Day, type Filters, type Game, type Index, type Leg, type Thresholds, type View,
-  FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, demotedReason, etTime, featured, pairColours, rank,
-  visible,
+  FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, rank, visible,
 } from './board'
+import { getJson } from './data'
+import { MatchPage } from './MatchPage'
+import { Empty, GamesView, HiddenNote, LeaguePage, SkippedPage } from './pages'
+import { legHref, useRoute } from './route'
 import { DISCLAIMER, nyDate } from './site'
 import { Badge, EdgeChip, Pill, RateChip, SourcePills } from './ui'
-
-async function getJson<T>(path: string): Promise<T> {
-  const r = await fetch(path, { cache: 'no-store' })
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`)
-  return r.json() as Promise<T>
-}
 
 function dateLabel(date: string, today: string): string {
   const days = Math.round((Date.parse(date) - Date.parse(today)) / 86400000)
@@ -25,11 +22,9 @@ function dateLabel(date: string, today: string): string {
     .format(new Date(date))
 }
 
-const leagueName = (g: Game) => g.league ?? `League ${g.league_id}`
-
 export default function App() {
   const [index, setIndex] = useState<Index | null>(null)
-  const [date, setDate] = useState<string | null>(null)
+  const [picked, setDate] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<{ date: string; day?: Day; error?: string } | null>(null)
   const [indexError, setIndexError] = useState<string | null>(null)
   const [view, setView] = useState<View>('safe')
@@ -42,6 +37,9 @@ export default function App() {
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [today] = useState(() => nyDate(new Date()))
   const t: Thresholds = index?.thresholds ?? FALLBACK_THRESHOLDS
+  const route = useRoute()
+  const routeDate = route.page === 'league' ? route.date : undefined
+  const date = routeDate && index?.dates.some((d) => d.date === routeDate) ? routeDate : picked  // a league link carries its date
 
   useEffect(() => {
     getJson<Index>('data/board/index.json')
@@ -78,14 +76,32 @@ export default function App() {
   return (
     <div className="min-h-screen px-5 py-5 text-sm">
       <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-lg font-bold tracking-tight">Soccer Safe Parlay Indicator</h1>
+        <h1 className="text-lg font-bold tracking-tight"><a href="#/">Soccer Safe Parlay Indicator</a></h1>
         {index?.model_version && <span className="text-xs text-dim">model {index.model_version}</span>}
         <SourcePills sources={index?.sources ?? []} errors={errors} />
         {index && <span className="text-xs text-dim">data as of {etTime(index.generated_at)} ET</span>}
+        <nav aria-label="Pages" className="flex gap-4 text-sm font-semibold">
+          <a href="#/" aria-current={route.page === 'home' ? 'page' : undefined}
+             className={route.page === 'home' ? 'text-ink' : 'text-dim hover:text-ink'}>Games</a>
+          <a href="#/skipped" aria-current={route.page === 'skipped' ? 'page' : undefined}
+             className={route.page === 'skipped' ? 'text-ink' : 'text-dim hover:text-ink'}>Skipped</a>
+        </nav>
         <p className="basis-full text-xs text-dim">{DISCLAIMER}</p>
       </header>
 
-      {index && (
+      {route.page === 'skipped' && <SkippedPage />}
+      {route.page === 'match' && (
+        <MatchPage id={route.id} tab={route.tab} leg={route.leg} indexGame={games.get(route.id)} t={t} ticked={ticked}
+                   onTick={(k) => setTicked((s) => toggle(s, k))} />
+      )}
+      {route.page === 'league' && index && (
+        <LeaguePage name={leagueName(index.games.find((g) => g.league_id === route.id) ?? { league: null, league_id: route.id })}
+                    date={date} dateText={date ? dateLabel(date, today) : ''} t={t} loading={!!date && !current}
+                    games={dayGames.filter((g) => g.league_id === route.id)}
+                    legs={rank(visible((day?.legs ?? []).filter((l) => l.league === route.id), view, filters, t), t)} />
+      )}
+
+      {route.page === 'home' && index && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[180px_minmax(0,1fr)_260px]">
           <LeagueList index={index} dayGames={dayGames} legs={day?.legs ?? []} view={view} filters={filters} t={t}
                       league={league} onPick={setLeague} />
@@ -136,7 +152,7 @@ export default function App() {
 
             {day && mode === 'games' && (
               <GamesView games={dayGames.filter((g) => !league || g.league_id === league)} legs={shown} byTime={byTime}
-                         t={t} collapsed={collapsed} onCollapse={(k) => setCollapsed((s) => toggle(s, k))} />
+                         t={t} date={date ?? undefined} collapsed={collapsed} onCollapse={(k) => setCollapsed((s) => toggle(s, k))} />
             )}
             {day && mode === 'board' && (
               <>
@@ -167,17 +183,6 @@ export default function App() {
       )}
     </div>
   )
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="my-6 text-center text-dim">{children}</p>
-}
-
-function HiddenNote({ legs }: { legs: Leg[] }) {
-  const over = legs.filter((l) => l.class === 'over_price').length
-  const thin = legs.filter((l) => l.class === 'thin').length
-  const parts = [over && `${over} leg${over > 1 ? 's' : ''} above max price`, thin && `${thin} with too few games`].filter(Boolean)
-  return parts.length ? <p className="mt-3 text-xs text-dim">{parts.join(' and ')} hidden.</p> : null
 }
 
 function FilterPanel({ filters, t, onChange }: { filters: Filters; t: Thresholds; onChange: (f: Filters) => void }) {
@@ -243,53 +248,6 @@ function LeagueList({ index, dayGames, legs, view, filters, t, league, onPick }:
   )
 }
 
-function GameRow({ g, legs, t, showLeague }: { g: Game; legs: Leg[]; t: Thresholds; showLeague: boolean }) {
-  const [hc, ac] = pairColours(g.home, g.away)
-  const best = legs[0]
-  return (
-    <li className="grid grid-cols-[64px_minmax(0,1fr)_auto_72px] items-center gap-3 border-t border-line/60 px-4 py-2.5">
-      <span className="text-xs text-dim">{etTime(g.kickoff)} ET</span>
-      <span className="min-w-0">
-        <span className="flex items-center gap-2"><Badge abbr={g.home.abbr} colour={hc} /><span className="truncate">{g.home.name}</span></span>
-        <span className="mt-1 flex items-center gap-2"><Badge abbr={g.away.abbr} colour={ac} /><span className="truncate">{g.away.name}</span></span>
-        {showLeague && <span className="mt-1 block text-xs text-dim">{leagueName(g)}</span>}
-      </span>
-      <span className="text-xs text-dim">{legs.length ? `${legs.length} leg${legs.length > 1 ? 's' : ''}` : 'no legs'}</span>
-      <span className="text-right">{best && <EdgeChip edge={best.edge_adj} muted={demotedReason(best, t)} />}</span>
-    </li>
-  )
-}
-
-function GamesView({ games, legs, byTime, t, collapsed, onCollapse }: {
-  games: Game[]; legs: Leg[]; byTime: boolean; t: Thresholds; collapsed: Set<string>; onCollapse: (k: string) => void
-}) {
-  const byGame = new Map<string, Leg[]>()
-  for (const l of legs) byGame.set(l.game, [...(byGame.get(l.game) ?? []), l])  // legs arrive ranked
-  const sorted = [...games].sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id.localeCompare(b.id))
-  if (byTime) {
-    return <ul className="overflow-hidden rounded-2xl bg-raised/40">{sorted.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} t={t} showLeague />)}</ul>
-  }
-  const groups = new Map<string, Game[]>()
-  for (const g of sorted) groups.set(g.league_id, [...(groups.get(g.league_id) ?? []), g])
-  return (
-    <div className="flex flex-col gap-3">
-      {[...groups.entries()].map(([id, gs]) => {
-        const open = !collapsed.has(id)
-        return (
-          <section key={id} className="overflow-hidden rounded-2xl bg-raised/40">
-            <button type="button" aria-expanded={open} onClick={() => onCollapse(id)}
-                    className="flex w-full items-center justify-between px-4 py-3 font-semibold">
-              {leagueName(gs[0])}
-              <span aria-hidden className="text-dim">{open ? '▴' : '▾'}</span>
-            </button>
-            {open && <ul>{gs.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} t={t} showLeague={false} />)}</ul>}
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
 function Featured({ leg, game, t }: { leg: Leg | null; game?: Game; t: Thresholds }) {
   return (
     <section className="rounded-3xl bg-card p-4">
@@ -302,7 +260,7 @@ function Featured({ leg, game, t }: { leg: Leg | null; game?: Game; t: Threshold
                      colour={pairColours(game.home, game.away)[leg.team_id === game.away.id ? 1 : 0]} />
             )}
             <div className="min-w-0">
-              <p className="font-semibold">{leg.label}</p>
+              <a href={legHref(leg)} className="font-semibold hover:underline">{leg.label}</a>
               {game && <p className="text-xs text-dim">{game.home.name} v {game.away.name}, {etTime(game.kickoff)} ET</p>}
             </div>
           </div>

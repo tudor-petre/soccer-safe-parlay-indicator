@@ -32,6 +32,7 @@ from sspi.config import (
     MIN_HIT_RATE,
     OBSCURE_MIN_GAMES,
     OBSCURE_MIN_HIT_RATE,
+    OPP_WEIGHT,
     SAFE_P_MIN,
     STATS_MIN_INTERVAL,
     TEAM_ABBR,
@@ -147,17 +148,14 @@ def _table_row(m: Match, t: str) -> dict:
     return row
 
 
-def _refs(r: Record, subjects: tuple[str, ...], pos: dict[str, tuple[int, dict[str, int]]],
-          values: bool = False) -> dict:
-    """A window as [table, row] references into the match file's tables plus its hit/miss list."""
+def _refs(r: Record, subjects: tuple[str, ...], pos: dict[str, tuple[int, dict[str, int]]]) -> dict:
+    """A window as [table, row] references into the match file's tables, its hit/miss list and the value each
+    match compared with the line (leg detail, SPEC 9)."""
     refs = []
     for m in r.matches:
         t = next(s for s in subjects if s in (m.home_id, m.away_id))
         refs.append([pos[t][0], pos[t][1][m.id]])
-    out = {"refs": refs, "hits": r.hits}
-    if values:  # player stats aren't in the table rows
-        out["values"] = r.values
-    return out
+    return {"refs": refs, "hits": r.hits, "values": r.values}
 
 
 def _home_away(r: Record, team: str) -> tuple[float | None, float | None]:
@@ -199,6 +197,18 @@ def _sample(game: Game, m: Market, side: str, hist, incomplete, aliases):
     if isinstance(s, str):
         return s
     return ("team" if m.family in TEAM_FAMILIES else "pooled", s, team, opp, None)
+
+
+def _h2h(f, hist: dict[str, list[Match]], pos) -> list[list[int]]:
+    """[table, row] refs of the two teams' meetings, newest first, each match once.
+    shortcut: only meetings inside the two published windows (last 20 each), not the whole FotMob cache;
+    widen when the fill hands assemble older cached matches."""
+    seen = {}
+    for t, o in ((f.home_id, f.away_id), (f.away_id, f.home_id)):
+        for x in hist.get(t, []):
+            if o in (x.home_id, x.away_id) and x.id not in seen:
+                seen[x.id] = (x.kickoff, [pos[t][0], pos[t][1][x.id]])
+    return [ref for _, ref in sorted(seen.values(), key=lambda v: v[0], reverse=True)]
 
 
 def _form(team: str, ms: list[Match]) -> dict:
@@ -357,11 +367,15 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                    "incl_et": kind != "player" and et_rule(m.venue, m.family, side, g.can_go_to_et) == "et",
                    "leagues": [p and p[0] for p in prim]}
             board_legs.append(row)
-            window = {"team": _refs(rec, (team,) if kind != "pooled" else (team, opp), pos, kind == "player")}
+            window = {"team": _refs(rec, (team,) if kind != "pooled" else (team, opp), pos)}
             if kind == "team":
                 window["opp"] = _refs(s.opp, (opp,), pos)
             missing = dict(Counter(rec.missing) + Counter(s.opp.missing if kind == "team" else {}))
-            details.append({**row, "contracts": [{**c, "rules": rules.setdefault(x.rules, len(rules))}
+            extra = {}
+            if kind == "team":  # the blend's two shrunk parts (7.3), so the detail shows how p_adj is made
+                extra["components"] = {"team_s": an.shrink(s.team.h, s.team.n), "opp_s": an.shrink(s.opp.h, s.opp.n),
+                                       "w": OPP_WEIGHT}
+            details.append({**row, **extra, "contracts": [{**c, "rules": rules.setdefault(x.rules, len(rules))}
                                                  for c, (x, _) in zip(contracts, leg.contracts)],
                             "window": window, "missing": missing})
             if kind != "player":
@@ -372,7 +386,7 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
         board_games.append(game)
         matches[f.id] = {"game": game,
                          "matches": [[_table_row(x, t) for x in hist.get(t, [])] for t in (f.home_id, f.away_id)],
-                         "rules": list(rules), "legs": details,
+                         "rules": list(rules), "legs": details, "h2h": _h2h(f, hist, pos),
                          "form": {t: _form(t, hist.get(t, [])) for t in (f.home_id, f.away_id)}}
 
     leagues = {}

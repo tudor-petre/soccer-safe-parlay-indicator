@@ -1,6 +1,6 @@
 // Synthetic legs only (SPEC 3).
 import { expect, test } from 'vitest'
-import { FALLBACK_THRESHOLDS as T, clampFilters, defaultFilters, featured, hue, pairColours, rank, visible, type Leg } from './board'
+import { FALLBACK_THRESHOLDS as T, bestEdge, clampFilters, defaultFilters, featured, hue, pairColours, rank, visible, type Leg } from './board'
 
 const CROSS = { level: 'orange', code: 'different_leagues', text: 'records from different leagues: A vs B' }
 
@@ -94,4 +94,14 @@ test('pairColours: similar hues in one game are pulled apart; a published colour
   expect(away).toBe(`hsl(${(hue(a) + 180) % 360} 60% 30%)`)
   expect(pairColours({ id: a, name: 'A', abbr: 'AAA', colour: '#123456' }, { id: b, name: 'B', abbr: 'BBB' })[0])
     .toBe('#123456')
+})
+
+test('bestEdge: the Featured flag rule, first ranked leg without an orange or red flag', () => {
+  const red = { level: 'red', code: 'x', text: 'x' }
+  const ranked = rank([leg('big', { edge_adj: 0.2, flags: [{ ...CROSS, code: 'big_edge' }] }), leg('ok', { edge_adj: 0.03 }),
+    leg('yellow', { edge_adj: 0.05, flags: [{ level: 'yellow', code: 'congestion', text: '' }] })], T)
+  expect(bestEdge(ranked)).toEqual({ leg: ranked.find((l) => l.key === 'yellow'), greyed: false })   // yellow still counts
+  const flagged = rank([leg('a', { edge_adj: 0.01, flags: [red] }), leg('b', { edge_adj: 0.09, flags: [CROSS] })], T)
+  expect(bestEdge(flagged)).toEqual({ leg: flagged[0], greyed: true })   // none qualify: top-ranked, greyed
+  expect(bestEdge([])).toBeNull()
 })
