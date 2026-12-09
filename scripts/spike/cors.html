@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>S3/S4 CORS probe</title>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out");
+const urls = {
+  polymarket: "https://gateway.polymarket.us/v1/events/slug/ucl-ars-rma-2026-12-09",
+  kalshi: "https://api.elections.kalshi.com/trade-api/v2/markets?limit=1&status=open",
+};
+out.textContent = "";
+for (const [venue, url] of Object.entries(urls)) {
+  fetch(url)
+    .then(async (r) => {
+      const j = await r.json();
+      const title = j.event?.markets?.[0]?.question ?? j.markets?.[0]?.title ?? "?";
+      out.textContent += `${venue}: OK ${r.status} — ${title}\n`;
+      console.log(`[cors] ${venue} OK ${r.status}`);
+    })
+    .catch((e) => {
+      out.textContent += `${venue}: ERROR ${e}\n`;
+      console.log(`[cors] ${venue} ERROR ${e}`);
+    });
+}
+</script>
