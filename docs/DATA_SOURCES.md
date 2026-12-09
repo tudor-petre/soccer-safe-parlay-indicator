@@ -380,3 +380,26 @@ Polymarket 433 games → 73 matched to FotMob, 120 paired across venues, 335 lea
   ambiguous. Two games from the same venue claiming one fixture stay ambiguous.
 - League-name candidates from the sitemap collide: Kalshi `BUNDESLIGA` → slug `bundesliga` = **38 (Austria)**, not 54;
   `LIGUE1` → 516. Every mapping is hand-confirmed.
+
+## Step 6 findings (2026-12-09 UTC, first end-to-end runs)
+
+- **Local runs were limited on purpose** (owner): `uv run python -m sspi.refresh --leagues epl,ucl`, until the EPL/UCL
+  games kicking off in the next 3 days had complete histories (1 fill run). The local cache doesn't carry over to
+  GitHub's Actions cache, and hours of requests from a home IP risk a block that would also kill the local fallback
+  (SPEC 8.4). **The full major-league fill happens on GitHub in step 7.**
+- Run 1 (`--leagues epl,ucl`, budget 240): 19 Polymarket + 19 Kalshi games, all 19 matched to FotMob; 240 pages
+  fetched in 806 s (discovery included), 0 errors, no block; 36 teams, 17 incomplete (all EPL, games Dec 12+).
+  Legs: 117 safe, 781 risky, 70 over max price; Skipped: 1,006 exact-score markets, 980 history loading, 292 no ask.
+  First layout: `board.json` 0.96 MB and `match/` 6.9 MB for 9 games with legs (windows were 5.0 MB of the match
+  files, rules text 1.2 MB). Two more runs with `--budget 0` (0 FotMob requests, fresh prices, ~320 s of venue
+  discovery each) rebuilt the board after display fixes.
+- **Split and normalized layout** (owner): `board/index.json` (games, sources, dates; 7.8 KB for 19 games) plus
+  `board/{New York date}.json` (legs; ~119 KB per game with legs), match files with each team's window listed once and
+  legs referencing it, rules text stored once per file: **~250 KB per match file** (was ~770 KB). Estimate for a full
+  major-league week (~160 matched games, step 5): ~19 MB of day files, ~3–4 MB on a busy weekend date (~30 games),
+  ~40 MB of match files loaded one per match page. Flag texts are 16% of a day file: a later trim can send codes only.
+- Model caveat seen on the first board: the opponent mirror mixes competitions, so a team that dominates a weaker
+  league (Porto never behind at half-time in 20/20, mostly Liga Portugal) lifts p_adj against a stronger opponent.
+  The orange `opp_disagree` flag fires on these legs; the blend itself is unchanged (SPEC 7.3, w = 0.5). Guard added
+  (owner): different primary leagues → orange flag and risky at most; edge_adj > 0.10 → orange "likely a model gap".
+  With it, the 9 UCL games of 2026-12-09 (all cross-league) have 0 safe legs: 900 risky, 69 over max price.

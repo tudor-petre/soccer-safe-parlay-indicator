@@ -4,19 +4,20 @@ from datetime import timedelta
 from pathlib import Path
 
 # Leagues
-MAJOR_LEAGUES = [  # §6.1, editable
-    "Premier League",
-    "La Liga",
-    "Serie A",
-    "Bundesliga",
-    "Ligue 1",
-    "Champions League",
-    "Europa League",
-    "Conference League",
-    "MLS",
-]
+MAJOR_LEAGUES = {  # §6.1, editable: name -> FotMob league id (same ids as config/leagues.yaml)
+    "Premier League": "47",
+    "La Liga": "87",
+    "Serie A": "55",
+    "Bundesliga": "54",
+    "Ligue 1": "53",
+    "Champions League": "42",
+    "Europa League": "73",
+    "Conference League": "10216",
+    "MLS": "130",
+}
 OBSCURE_MIN_HIT_RATE = 0.90  # §6.1 non-major leagues: raw hit rate >= 90%
 OBSCURE_MIN_GAMES = 10  # §6.1 non-major leagues: over at least 10 games
+EUROPEAN_LEAGUE_IDS = {"42", "73", "10216"}  # §7.3 not a domestic league: UCL, UEL, UECL (FotMob ids)
 
 # Everywhere
 WIDE_SPREAD = 0.05  # §6.2 flagged, not hidden
@@ -40,7 +41,8 @@ KALSHI_FEE_RATE = 0.07  # §4.2/§7.3 Kalshi fee 0.07·M·p·(1−p)
 LAST_N_SQUARES = 10  # §7.3 last 10 as hit/miss squares
 
 # Flags
-OPP_DISAGREE = 0.30  # §7.5 orange: team vs opponent raw rates differ by > 30 points
+OPP_DISAGREE = 0.30  # §7.5 orange: team vs opponent raw rates differ by >= 30 points
+BIG_EDGE = 0.10  # §7.5 orange: edge_adj above this is more likely a model gap than a mispriced market
 CONGESTION_DAYS = 3  # §7.5 yellow: team played <= 3 days ago
 SMALL_SAMPLE = 10  # §7.5 yellow: n < 10
 HOME_AWAY_SPLIT = 0.20  # §7.5 grey: home/away split differs by > 20 points

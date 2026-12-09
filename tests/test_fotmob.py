@@ -198,8 +198,10 @@ def season(team, n, start=NOW - timedelta(days=2), other=S):
 
 def test_window_is_newest_twenty(tmp_path):
     site = Site(season(N, 25))
-    ms, complete = client(site, tmp_path).history("1")
+    fm = client(site, tmp_path)
+    ms, complete = fm.history("1")
     assert complete and len(ms) == 20
+    assert fm.season_start["1"] == NOW - timedelta(days=26)  # oldest of the 25 listed fixtures (start - 24 days)
     assert [m.id for m in ms[:2]] == ["1000", "1001"] and ms[-1].id == "1019"
     assert len(site.requests) == 21  # list + 20 matches
 

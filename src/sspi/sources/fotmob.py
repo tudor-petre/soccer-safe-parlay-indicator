@@ -212,6 +212,7 @@ class FillReport:
     errors: int
     histories: dict[str, list[Match]]
     status: SourceStatus
+    season_start: dict[str, datetime]  # team id -> earliest fixture of its current-season list (season break)
 
 
 class FotMob:
@@ -224,6 +225,7 @@ class FotMob:
         self.fetched = self.cached = self.errors = 0
         self.blocked: str | None = None
         self._index: dict[str, list[Match]] | None = None
+        self.season_start: dict[str, datetime] = {}
 
     def _page(self, path: str) -> dict | None:
         """pageProps, or None when the budget is spent, FotMob blocked us this run, or the fetch failed."""
@@ -338,8 +340,10 @@ class FotMob:
         refs = sorted((f for f in tl.fixtures if f.finished), key=lambda f: f.kickoff, reverse=True)[:TEAM_WINDOW]
         matches = [m for r in refs if (m := self.match(r.id))]
         complete = fresh and len(matches) == len(refs)
+        if tl.fixtures:
+            self.season_start[team_id] = min(f.kickoff for f in tl.fixtures)
         if len(matches) < TEAM_WINDOW and tl.fixtures:
-            start = min(f.kickoff for f in tl.fixtures)
+            start = self.season_start[team_id]
             older = sorted((m for m in self._team_index().get(team_id, []) if m.kickoff < start),
                            key=lambda m: m.kickoff, reverse=True)
             matches += older[:TEAM_WINDOW - len(matches)]
@@ -369,4 +373,4 @@ class FotMob:
             f"{self.errors} pages failed" if self.errors else None)
         status = SourceStatus(source="fotmob", ok=self.blocked is None, message=message, fetched_at=self.now)
         return FillReport(self.fetched, self.cached, self.budget, incomplete, self.blocked, self.errors,
-                          histories, status)
+                          histories, status, self.season_start)

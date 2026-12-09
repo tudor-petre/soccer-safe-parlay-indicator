@@ -267,3 +267,53 @@ def test_player_window_cap_and_missing():
     assert mk.player_sample("kalshi", F.PLAYER_ASSISTS, 0.5, "p", lower) == \
         "stats source lacks player stats for this league"
     assert mk.player_sample("kalshi", F.PLAYER_GOALS, 0.5, "zz", lower) == mk.SKIP_NO_PAST
+
+
+# ---------- window rows: the value compared with the line (step 6) ----------
+
+@pytest.mark.parametrize("family,period,team,expected", [
+    (F.TEAM_TOTAL, "full", A, "2"),      # A scored 2
+    (F.TEAM_TOTAL, "full", B, "1"),
+    (F.TEAM_TOTAL, "1h", A, "1"),
+    (F.TOTAL, "full", None, "3"),        # 2 + 1
+    (F.TOTAL, "2h", None, "1"),
+    (F.WINNER, "full", B, "1-2"),        # score from B's side
+    (F.SPREAD, "full", A, "2-1"),
+    (F.BTTS, "2h", None, "1-0"),         # pooled: home first
+    (F.DRAW, "1h", None, "1-1"),
+    (F.FIRST_TO_SCORE, "full", A, "scored first"),
+    (F.FIRST_TO_SCORE, "full", B, "conceded first"),
+    (F.NO_GOAL, "full", None, "3 goals"),
+    (F.CORNERS, "full", None, "9"),      # 6 + 3
+    (F.TEAM_CORNERS, "full", B, "3"),
+])
+def test_value(family, period, team, expected):
+    assert mk.value(family, period, M, team) == expected
+
+
+def test_value_first_to_score_without_goals_and_missing():
+    nil = match("z", ft=(0, 0), ht=(0, 0), goals=[])
+    assert mk.value(F.FIRST_TO_SCORE, "full", nil, A) == "no goal"
+    with pytest.raises(mk.Missing):
+        mk.value(F.CORNERS, "full", match("c", corners=None), None)
+
+
+def test_records_keep_matches_and_values():
+    a = [match(1, A, C, ft=(2, 0), days=1), match(2, A, C, ft=(0, 0), corners=None, days=8)]
+    s = sample(F.TEAM_CORNERS, 4.5, team_hist=a, opp_hist=[match(3, B, D, corners=(2, 7))])
+    assert [m.id for m in s.team.matches] == ["1"] and s.team.values == ["5"]   # corners-less match dropped
+    assert s.opp.values == ["7"]   # mirror: corners conceded by B = D's 7
+    r = mk.player_sample("kalshi", F.PLAYER_GOALS, 0.5, "p", [match(4, players=[pm("p", goals=2)])])
+    assert [m.id for m in r.matches] == ["4"] and r.values == ["2"]
+
+
+def test_mirror_rows_read_from_the_opponents_side():
+    # B lost 0-2 at home to C: the mirror of "A to win" (B behind) hit, shown as B's score 0-2
+    s = sample(F.WINNER, team_hist=[M], opp_hist=[match(9, B, C, ft=(0, 2), ht=(0, 1), goals=[g(5, C), g(50, C)])])
+    assert s.opp.hits == [True] and s.opp.values == ["0-2"]
+
+
+def test_pooled_rows_read_from_the_team_that_played():
+    # B (the away team of the leg) lost 0-2 away at C: pooled BTTS row shows B's side "0-2"
+    s = sample(F.BTTS, team_hist=[], opp_hist=[match(9, C, B, ft=(2, 0), ht=(0, 0), goals=[g(50, C), g(60, C)])])
+    assert s.pooled.values == ["0-2"] and s.pooled.hits == [False]

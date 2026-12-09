@@ -261,7 +261,7 @@ What's different from the NBA/NFL apps:
   scorer legs will land in Risky on their numbers. Each risky row carries a "Risky" tag and a
   different row tint.
 - All thresholds are editable in a collapsible Filters panel; changing them only hides/shows legs.
-  So `board.json` contains every leg that passes 6.1–6.2 **plus** every risky candidate, each with
+  So the board files (`board/*.json`) contain every leg that passes 6.1–6.2 **plus** every risky candidate, each with
   its numbers, and the browser filters them.
 
 ### 6.4 Both sides of a market (Claude's call, accepted by the owner)
@@ -425,6 +425,13 @@ the opponent mirror's record $(h_o, n_o)$ from 7.2:
 - **Pooled legs** (match totals, BTTS, draw, corners): $p_{\text{adj}} = s(h, n)$ and
   $p_{\text{raw}} = h/n$ on the pooled sample. **Player legs:** $s(h, n)$ on the player's window.
 - The leg detail shows both components (team and opponent, shrunk and raw) so the blend is visible.
+- **Known v1 limit: competition strength** (owner, step 6). Windows mix competitions and the blend doesn't weigh
+  opposition quality, so a team that dominates a weaker league inflates its record and its mirror against a stronger
+  opponent (first board: Porto never behind at half-time in 20/20, mostly Liga Portugal, made Liverpool–Porto five of
+  the top ten). v1 guard: each team's **primary league** is the most common domestic league in its window (cups and
+  European competitions left out); when the two teams' primary leagues differ (or one is unknown), team and pooled legs
+  get an orange flag "records from different leagues" and are **risky at most**, never safe. Player legs are not
+  affected. The planned v2 fix is a backtest against settled markets (which also tunes $w$).
 
 Worked example (for the unit tests): Man City scored 1+ in 19/20, Chelsea conceded 1+ in 12/20.
 
@@ -450,9 +457,12 @@ checked by both `pytest` and the frontend test runner, so the two can't drift.
 
 ### 7.5 Flags (display only; never change $p$ or ranking)
 One flag icon per leg, coloured by its most serious flag (as NBA):
-- **Red:** player not in the confirmed XI, or listed injured or suspended.
+- **Red:** player not in the confirmed XI, or listed injured or suspended. *Not computed yet (owner, step 6): upcoming
+  lineups aren't fetched, so player legs carry a grey "lineup not checked" flag instead of red/orange lineup flags.*
 - **Orange:** lineups not confirmed yet (player legs), or the team's and opponent's raw rates
-  disagree by > 30 points (`OPP_DISAGREE = 0.30`, Claude's call): the blend is hiding a conflict.
+  disagree by ≥ 30 points (`OPP_DISAGREE = 0.30`, Claude's call; ≥ since step 6, owner): the blend is hiding a
+  conflict; records from different leagues (7.3, owner); unusually large edge, `edge_adj` > `BIG_EDGE` (0.10, owner):
+  more likely a model gap than a mispriced market.
 - **Yellow:** fixture congestion (team played ≤ 3 days ago, `CONGESTION_DAYS`), wide spread
   (`WIDE_SPREAD`), or small sample (n < 10, `SMALL_SAMPLE`).
 - **Grey:** home/away split differs by > 20 points (`HOME_AWAY_SPLIT`), an equivalence that couldn't be decided (6.4),
@@ -480,7 +490,8 @@ GitHub repo (public)
    matches not in it, save under `fotmob-${{ github.run_id }}` (section 5). An empty cache is normal
    after a long pause.
 4. **Compute** hit rates, $p_{\text{adj}}$ (opponent-adjusted, 7.3), snapshot edges, flags.
-5. **Write** `site/data/board.json` (games, legs, snapshot prices with timestamp, sources status),
+5. **Write** `site/data/board/index.json` (games, sources status, dates) and `site/data/board/{New York date}.json`
+   (that day's legs, snapshot prices with timestamp) (owner, step 6: split for size),
    `site/data/match/{id}.json` (per-match legs, form squares, comparison bars),
    `site/data/league/{id}.json` (league cards), `site/data/skipped.json`.
 6. **Build** the web app and **deploy** to the `gh-pages` branch (8.4).
@@ -653,7 +664,9 @@ fallback was dropped after S2); Kalshi as a full venue despite its member agreem
 exist; major leagues show all filtered legs, obscure leagues need ≥ 90% (≥ 10 games); the major
 league list in 6.1; architecture B with fallback A; FotMob-style design without crests or photos;
 mixed competitions for hit rates; accepted the 2026-12-08 review (opponent-adjusted $p$, NO-side
-price rule, dedupe, cache keys, single-commit `gh-pages`). After the spike (2026-12-09): FotMob public
+price rule, dedupe, cache keys, single-commit `gh-pages`). Step 6: competition strength is a known v1 limit, guarded by the different-leagues flag
+and risky cap (7.3), a big-edge flag (7.5), `opp_disagree` at ≥ 30 points; backtest against settled markets is the v2
+fix. After the spike (2026-12-09): FotMob public
 pages only, never a forged API signature; SofaScore dropped (S2 failed); NO price = the venue's NO ask
 field; Polymarket and Kalshi player markets are never merged; cross-venue dedupe only where contracts
 settle on the same outcome for that match (rules text plus match format, so corners and first-to-score
@@ -685,7 +698,8 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
 4. `markets.py` hit functions and opponent mirrors, and `analytics.py` (hand-worked tests). (Done 2026-12-09.)
 5. Matching (venues ↔ venues ↔ stats), canonical outcome keys and dedupe, and Skipped reasons. (Done 2026-12-09:
    no FotMob date page, league map chosen; 6.5.)
-6. `board.py` + `refresh.py` writing the JSON files; run locally end to end.
+6. `board.py` + `refresh.py` writing the JSON files; run locally end to end. (Done 2026-12-09: `flags.py` too; local
+   runs limited to EPL + UCL with `--leagues`, the full major-league fill runs on GitHub in step 7.)
 7. `refresh.yml` + `gh-pages` deploy; first public deploy with snapshot prices (this is architecture A).
 8. UI: main page and board table.
 9. UI: match page, leg detail, league page, Skipped tab.

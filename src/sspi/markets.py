@@ -95,6 +95,25 @@ def _yes(family: Family, period: Period, m: Match, team_id: str | None, line: fl
     }[family]()
 
 
+def value(family: Family, period: Period, m: Match, team_id: str | None, incl_et: bool = False) -> str:
+    """What the line is compared with in past match `m`, seen from `team_id` (pooled: home first), for the window
+    list. Raises Missing like `hit`."""
+    home = team_id is None or team_id == m.home_id
+    if family is F.FIRST_TO_SCORE:
+        gs = _goals(m, period, incl_et)
+        return "no goal" if not gs else "scored first" if gs[0].team_id == team_id else "conceded first"
+    if family is F.NO_GOAL:
+        return f"{len(_goals(m, period, incl_et))} goals"
+    if family in (F.CORNERS, F.TEAM_CORNERS):
+        h, a = (m.corners_incl_et_home, m.corners_incl_et_away) if incl_et else (m.corners_home, m.corners_away)
+        h, a = _need(h, "corners"), _need(a, "corners")
+        return str(h + a if family is F.CORNERS else h if home else a)
+    s, o = _score(m, period)
+    if not home:
+        s, o = o, s
+    return str(s) if family is F.TEAM_TOTAL else str(s + o) if family is F.TOTAL else f"{s}-{o}"
+
+
 def hit(family: Family, period: Period, m: Match, team_id: str | None, line: float | None, side: Side = "yes",
         incl_et: bool = False) -> bool:
     """Did this leg side hit in past match `m`, seen from `team_id`? Raises Missing."""
@@ -127,6 +146,8 @@ class Record:
     hits: list[bool]
     kickoffs: list[datetime]
     missing: dict[str, int]
+    matches: list[Match]  # the matches kept, parallel to hits
+    values: list[str]  # what the line was compared with (markets.value)
 
     @property
     def h(self) -> int:
@@ -144,15 +165,19 @@ class TeamSample:
     pooled: Record | None  # pooled legs: both windows, a match between the two counted once
 
 
-def _record(matches: list[Match], fn) -> Record:
-    hits, kickoffs, missing = [], [], Counter()
+def _record(matches: list[Match], fn, val) -> Record:
+    r = Record([], [], {}, [], [])
     for m in matches:
         try:
-            hits.append(fn(m))
-            kickoffs.append(m.kickoff)
+            h, v = fn(m), val(m)
         except Missing as e:
-            missing[e.args[0]] += 1
-    return Record(hits, kickoffs, dict(missing))
+            r.missing[e.args[0]] = r.missing.get(e.args[0], 0) + 1
+            continue
+        r.hits.append(h)
+        r.kickoffs.append(m.kickoff)
+        r.matches.append(m)
+        r.values.append(v)
+    return r
 
 
 def _empty_reason(r: Record) -> str:
@@ -172,17 +197,23 @@ def team_sample(venue: Venue, family: Family, period: Period, side: Side, line: 
     if not (team_complete and opp_complete):
         return SKIP_LOADING
     et = rule == "et"
-    team = _record(team_hist, lambda m: hit(family, period, m, team_id, line, side, et))
+    team = _record(team_hist, lambda m: hit(family, period, m, team_id, line, side, et),
+                   lambda m: value(family, period, m, team_id, et))
     if family in TEAM_FAMILIES:
-        opp = _record(opp_hist, lambda m: mirror(family, period, m, opp_id, line, side, et))
+        # rows read from the opponent's side ("2-0", "conceded first"), except counts: the number conceded
+        seen = (lambda m: other(m, opp_id)) if family in (F.TEAM_TOTAL, F.TEAM_CORNERS) else (lambda m: opp_id)
+        opp = _record(opp_hist, lambda m: mirror(family, period, m, opp_id, line, side, et),
+                      lambda m: value(family, period, m, seen(m), et))
         if team.n == 0:
             return _empty_reason(team)
         if opp.n == 0:
             return SKIP_MIRROR
         return TeamSample(team, opp, None)
-    opp = _record(opp_hist, lambda m: hit(family, period, m, opp_id, line, side, et))
+    opp = _record(opp_hist, lambda m: hit(family, period, m, opp_id, line, side, et),
+                  lambda m: value(family, period, m, opp_id, et))
     both = sorted({m.id: m for m in team_hist + opp_hist}.values(), key=lambda m: m.kickoff, reverse=True)
-    pooled = _record(both, lambda m: hit(family, period, m, None, line, side, et))
+    pooled = _record(both, lambda m: hit(family, period, m, None, line, side, et),  # rows from the team that played
+                     lambda m: value(family, period, m, team_id if team_id in (m.home_id, m.away_id) else opp_id, et))
     if pooled.n == 0:
         return _empty_reason(pooled)
     return TeamSample(team, opp, pooled)
@@ -196,7 +227,7 @@ def player_sample(venue: Venue, family: Family, line: float, player_id: str, tea
     shortcut: the window is the player's starts/appearances within the team's TEAM_WINDOW matches, so a rotated
     player can have fewer than PLAYER_WINDOW; widen when board.py feeds older cached records.
     """
-    hits, kickoffs, missing = [], [], Counter()
+    hits, kickoffs, missing, kept, values = [], [], Counter(), [], []
     for m in team_hist:
         if len(hits) == PLAYER_WINDOW:
             break
@@ -213,6 +244,8 @@ def player_sample(venue: Venue, family: Family, line: float, player_id: str, tea
             continue
         hits.append(v > line)
         kickoffs.append(m.kickoff)
+        kept.append(m)
+        values.append(str(v))
     if not hits:
         return _lacks("player stats") if missing.get("player stats") else SKIP_NO_PAST
-    return Record(hits, kickoffs, dict(missing))
+    return Record(hits, kickoffs, dict(missing), kept, values)

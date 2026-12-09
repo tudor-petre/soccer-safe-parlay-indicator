@@ -1,0 +1,199 @@
+"""Board assembly (step 6) on synthetic games and histories. Numbers worked out by hand in the comments."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from sspi import board as bd
+from sspi.matching import Game
+from sspi.models import Family, Goal, Market, Match, SourceStatus
+from sspi.sources.fotmob import Fixture
+
+F = Family
+KO = datetime(2026, 12, 12, 15, tzinfo=UTC)
+NOW = KO - timedelta(days=1)
+HOME, AWAY = "10", "20"
+FX = Fixture(id="5001", kickoff=KO, league_id="47", home_id=HOME, home="Northfield", away_id=AWAY, away="Southport",
+             can_go_to_et=False)
+NO_ALIASES = {"teams": {}, "players": {}}
+STATUSES = [SourceStatus(source=s, ok=True, fetched_at=NOW) for s in ("polymarket", "kalshi", "fotmob")]
+
+
+def market(venue="polymarket", family=F.TEAM_TOTAL, team="home", line=0.5, yes=0.60, bid=0.58, no=None, mid="m",
+           **kw):
+    pre = venue[0]
+    ids = {"home": f"{pre}h", "away": f"{pre}a"}
+    return Market(venue=venue, market_id=f"{venue}-{mid}", game_id=f"{venue}-g", kickoff=KO,
+                  league="epl" if venue == "polymarket" else "EPL", home="Northfield", away="Southport",
+                  home_id=ids["home"], away_id=ids["away"], family=family, period="full", team_id=ids.get(team),
+                  team=team, line=line, yes_ask=yes, yes_bid=bid, no_ask=no, yes_label=f"{mid} yes",
+                  no_label=f"{mid} no", fee_theta=0.11 if venue == "polymarket" else None,
+                  fee_multiplier=1.0 if venue == "kalshi" else None, rules=f"rules {mid}", **kw)
+
+
+def m(i, home, away, ft, days):
+    goals = [Goal(minute=10, team_id=home)] * ft[0] + [Goal(minute=20, team_id=away)] * ft[1]
+    return Match(id=str(i), kickoff=KO - timedelta(days=days), league_id="47", competition="Premier League",
+                 home_id=home, home=f"T{home}", away_id=away, away=f"T{away}", ft_home=ft[0], ft_away=ft[1],
+                 ht_home=0, ht_away=0, goals=goals, corners_home=5, corners_away=5, fetched_at=NOW)
+
+
+# Northfield (10), at home every match: scored 1-0 in 19, 0-0 in the oldest -> scored 1+ in 19/20, over 2.5 in 0/20.
+# Southport (20), at home every match: lost 0-3 in 12 (conceded 1+, 3 goals), 0-0 in 8 -> conceded 1+ 12/20,
+# over 2.5 in 12/20. No head-to-head, so the pooled window is 40 matches.
+HIST = {
+    HOME: [m(100 + i, HOME, "30", (1, 0) if i < 19 else (0, 0), 4 + 7 * i) for i in range(20)],
+    AWAY: [m(200 + i, AWAY, "40", (0, 3) if i < 12 else (0, 0), 5 + 7 * i) for i in range(20)],
+}
+
+
+def assemble(markets, incomplete=(), hist=HIST, fixture=FX, skip=None):
+    g = Game(markets, fixture, can_go_to_et=False, skip=skip)
+    return bd.assemble([g], hist, set(incomplete), {}, STATUSES, NOW, NO_ALIASES)
+
+
+def legs(out):
+    return {leg["label"]: leg for leg in out["board"]["legs"]}
+
+
+def test_team_leg_blend_and_cheapest_of_two_venues():
+    out = assemble([market("polymarket", yes=0.60, mid="p"), market("kalshi", yes=0.62, bid=0.60, mid="k")])
+    (leg,) = out["board"]["legs"]
+    # SPEC 7.3 worked example: s_t = (19 + 8)/30 = 0.9, s_o = (12 + 6)/30 = 0.6 -> p_adj 0.75; p_raw (0.95+0.6)/2
+    assert leg["p_adj"] == pytest.approx(0.75) and leg["p_raw"] == pytest.approx(0.775) and leg["n"] == 20
+    assert (leg["team_h"], leg["team_n"], leg["opp_h"], leg["opp_n"]) == (19, 20, 12, 20)
+    # Polymarket 0.60 + 0.11*0.6*0.4 = 0.6264; Kalshi 0.62 + 0.07*0.62*0.38 = 0.636492 -> Polymarket
+    assert [c["venue"] for c in leg["contracts"]] == ["polymarket", "kalshi"] and leg["best"] == 0
+    assert leg["contracts"][0]["cost"] == pytest.approx(0.6264)
+    assert leg["contracts"][1]["cost"] == pytest.approx(0.636492)
+    assert leg["edge_adj"] == pytest.approx(0.75 - 0.6264) and leg["edge_raw"] == pytest.approx(0.775 - 0.6264)
+    assert leg["class"] == "risky"   # p_adj 0.75 passes (float-safe), but p_raw 0.775 < 0.80
+    assert leg["streak"] == 19 and leg["last10"] == [True] * 10
+    assert leg["contracts"][0]["fetched_at"] == NOW.isoformat()
+
+
+def test_no_leg_priced_at_the_venue_no_ask():
+    out = assemble([market("polymarket", yes=0.60, no=0.41, mid="p")])
+    leg = legs(out)["p no"]
+    # team 1/20 -> s = (1 + 10*0.05)/30 = 0.05; mirror 8/20 -> s = (8 + 10*0.4)/30 = 0.4 -> p_adj 0.225
+    assert leg["p_adj"] == pytest.approx(0.225) and leg["p_raw"] == pytest.approx(0.225)
+    assert leg["side"] == "no" and leg["contracts"][0]["ask"] == 0.41
+    assert leg["contracts"][0]["cost"] == pytest.approx(0.41 + 0.11 * 0.41 * 0.59)  # 0.436609
+    assert leg["class"] == "risky" and leg["flag"] == "orange"   # 5% vs 40% disagree by 35 points
+
+
+def test_pooled_leg():
+    out = assemble([market("polymarket", family=F.TOTAL, team=None, line=2.5, yes=0.30, mid="t")])
+    leg = legs(out)["t yes"]
+    # over 2.5: Northfield 0/20, Southport 12/20, pooled 12/40 -> p_raw 0.3, s = (12 + 10*0.3)/50 = 0.3
+    assert (leg["n"], leg["p_raw"], leg["p_adj"]) == (40, pytest.approx(0.3), pytest.approx(0.3))
+    assert (leg["team_h"], leg["team_n"], leg["opp_h"], leg["opp_n"]) == (0, 20, 12, 20)
+
+
+def test_skips_no_ask_loading_and_player():
+    out = assemble([market("kalshi", family=F.WINNER, line=None, yes=None, bid=None, mid="w"),
+                    market("polymarket", family=F.TOTAL, team=None, line=2.5, mid="t"),
+                    market("polymarket", family=F.PLAYER_GOALS, line=0.5, player="Nobody", mid="pg")],
+                   incomplete={AWAY})
+    reasons = {i["label"]: i["reason"] for i in out["skipped"]["items"]}
+    # the player's team (home) is complete, so the player is looked up and isn't found
+    assert reasons == {"w yes": "no ask", "t yes": "history loading", "pg yes": "no stats match: player"}
+    assert out["board"]["legs"] == []
+    out = assemble([market("polymarket", family=F.PLAYER_GOALS, line=0.5, player="Nobody", mid="pg")],
+                   incomplete={HOME})
+    assert out["skipped"]["counts"] == {"history loading": 1}
+
+
+def test_whole_game_and_market_skips():
+    g1 = Game([market(mid="a"), market(mid="b")], skip="league not mapped")
+    m2 = market(mid="c", skip_reason="not a threshold market: exact score")
+    g2 = Game([m2, market(mid="d")], FX, can_go_to_et=False)
+    out = bd.assemble([g1, g2], HIST, set(), {}, STATUSES, NOW, NO_ALIASES)
+    assert out["skipped"]["counts"] == {"league not mapped": 2, "not a threshold market: exact score": 1}
+
+
+@pytest.mark.parametrize("p_adj,p_raw,n,major,over,capped,expected", [
+    (0.75, 0.80, 8, True, False, False, "safe"),
+    (0.749, 0.90, 20, True, False, False, "risky"),   # p_adj below 0.75
+    (0.90, 0.79, 20, True, False, False, "risky"),    # raw below 0.80
+    (0.90, 0.95, 7, True, False, False, "thin"),      # under 8 games
+    (0.90, 0.95, 20, True, True, False, "over_price"),
+    (0.90, 0.90, 10, False, False, False, "safe"),    # obscure: >= 90% over >= 10
+    (0.90, 0.89, 30, False, False, False, None),      # obscure below 90%: Skipped
+    (0.95, 1.00, 9, False, False, False, None),       # obscure under 10 games
+    (0.90, 0.95, 20, True, False, True, "risky"),     # records from different leagues: risky at most
+    (0.90, 0.95, 7, True, False, True, "thin"),
+    (0.90, 0.95, 20, False, False, True, None),       # obscure legs are never risky: Skipped
+])
+def test_classify(p_adj, p_raw, n, major, over, capped, expected):
+    assert bd.classify(p_adj, p_raw, n, major, over, capped) == expected
+
+
+def test_primary_league_skips_cups_and_european_matches():
+    def c(i, league, comp):
+        return m(i, HOME, "30", (1, 0), i).model_copy(update={"league_id": league, "competition": comp})
+    ms = [c(1, "42", "Champions League")] * 5 + [c(2, "133", "EFL Cup")] * 4 + [c(3, "47", "Premier League")] * 3 \
+        + [c(4, "132", "FA Cup")] * 2
+    assert bd.primary_league(ms) == ("47", "Premier League")
+    assert bd.primary_league([c(1, "42", "Champions League")]) is None
+
+
+def test_different_primary_leagues_flag_and_cap_safe_legs():
+    # Southport's matches are LaLiga: every team and pooled leg gets the orange flag and can't be safe
+    hist = {HOME: HIST[HOME], AWAY: [x.model_copy(update={"league_id": "87", "competition": "LaLiga"})
+                                     for x in HIST[AWAY]]}
+    out = assemble([market("polymarket", yes=0.60, mid="p"),
+                    market("polymarket", family=F.TOTAL, team=None, line=4.5, yes=0.08, bid=0.07, no=0.93, mid="u")],
+                   hist=hist)
+    by = legs(out)
+    assert [f["code"] for f in by["p yes"]["flags"]][:1] == ["different_leagues"]
+    under = by["u no"]   # under 4.5: 40/40 -> p_adj (40 + 8)/50 = 0.96, raw 1.0: safe on its numbers
+    assert under["class"] == "risky" and under["flag"] == "orange"
+    assert legs(assemble([market("polymarket", family=F.TOTAL, team=None, line=4.5, yes=0.08, bid=0.07, no=0.93,
+                                 mid="u")]))["u no"]["class"] == "safe"   # same league: not capped
+
+
+def test_match_file_lists_each_match_once_and_legs_reference_them(tmp_path):
+    out = assemble([market("polymarket", yes=0.60, mid="p", no=0.41),
+                    market("polymarket", family=F.TOTAL, team=None, line=2.5, yes=0.30, mid="t")])
+    mf = out["matches"]["5001"]
+    home_rows, away_rows = mf["matches"]
+    assert len(home_rows) == 20 and len(away_rows) == 20   # once each, shared by every leg
+    assert home_rows[0] == {"date": "2026-12-08", "opponent": "T30", "ha": "H", "competition": "Premier League",
+                            "score": "1-0", "ht": "0-0", "corners": "5-5"}
+    assert away_rows[0]["score"] == "0-3"   # Southport's side
+    by = {leg["label"]: leg for leg in mf["legs"]}
+    w = by["p yes"]["window"]
+    assert w["team"]["refs"][:2] == [[0, 0], [0, 1]] and w["team"]["hits"][:2] == [True, True]
+    assert w["opp"]["refs"][0] == [1, 0] and w["opp"]["hits"][0] is True   # Southport conceded 3
+    pooled = by["t yes"]["window"]["team"]
+    assert pooled["refs"][:2] == [[0, 0], [1, 0]] and len(pooled["refs"]) == 40   # newest first, both tables
+    assert mf["rules"][by["p yes"]["contracts"][0]["rules"]] == "rules p"
+    assert by["p no"]["contracts"][0]["rules"] == by["p yes"]["contracts"][0]["rules"]   # same text stored once
+    form = mf["form"][HOME]["scored 1+"]
+    assert (form["h"], form["n"]) == (19, 20)
+    text = json.dumps(out)
+    for raw in ('"players"', '"goals"', '"lineup"', '"ft_home"', '"corners_home"'):
+        assert raw not in text
+    card = next(c for c in out["leagues"]["47"]["cards"] if c["label"] == "Team over 0.5 goals")
+    assert card["teams"][0] == {"team": "Northfield", "h": 19, "n": 20}
+
+
+def test_write_creates_files_and_clears_stale_ones(tmp_path):
+    (tmp_path / "match").mkdir()
+    (tmp_path / "match" / "old.json").write_text("{}")
+    (tmp_path / "board.json").write_text("{}")   # pre-split layout
+    late = FX.model_copy(update={"id": "5002", "kickoff": datetime(2026, 12, 13, 3, tzinfo=UTC)})  # 22:00 ET Dec 12
+    g1, g2 = Game([market(mid="p")], FX, can_go_to_et=False), Game([market(mid="q")], late, can_go_to_et=False)
+    bd.write(bd.assemble([g1, g2], HIST, set(), {}, STATUSES, NOW, NO_ALIASES), tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["board", "league", "match", "skipped.json"]
+    assert sorted(p.name for p in (tmp_path / "match").iterdir()) == ["5001.json", "5002.json"]
+    assert [p.name for p in (tmp_path / "league").iterdir()] == ["47.json"]
+    assert sorted(p.name for p in (tmp_path / "board").iterdir()) == ["2026-12-12.json", "index.json"]
+    index = json.loads((tmp_path / "board" / "index.json").read_text())
+    assert [s["source"] for s in index["sources"]] == ["polymarket", "kalshi", "fotmob"]
+    assert index["games"][0]["home"] == {"id": HOME, "name": "Northfield", "abbr": "NOR"}
+    assert index["dates"] == [{"date": "2026-12-12", "games": 2, "legs": 2}]   # both are Dec 12 in New York
+    day = json.loads((tmp_path / "board" / "2026-12-12.json").read_text())
+    assert [leg["game"] for leg in day["legs"]] == ["5001", "5002"]
