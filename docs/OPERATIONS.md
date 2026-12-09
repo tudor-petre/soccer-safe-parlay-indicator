@@ -88,3 +88,21 @@ run restores the newest `fotmob-*` entry and saves a new `fotmob-<run id>`, even
 
 Settings → Pages → Source must be **GitHub Actions** (one-time setup). The site is at
 `https://tudor-petre.github.io/soccer-safe-parlay-indicator/`, and its data at `…/data/board/index.json`.
+
+## Forward-test ledger (SPEC 8.5)
+
+Every run records the published legs and grades finished ones on the orphan branch `ledger`:
+`legs/{New York kickoff date}.jsonl` (one row per leg) and `summary.json` (stats per model version).
+
+- Read it: `git fetch origin ledger && git show origin/ledger:summary.json | less`, or browse the `ledger` branch on
+  GitHub. The run report ends with a few `ledger …` lines: the baseline (every leg) and each class for the current
+  `MODEL_VERSION`. Yield there means one contract per leg (stake c, payout 1); `z … clustered` treats legs of one match
+  as correlated, `naive` as independent.
+- `ledger: FAILED - …` in the report: recording or grading raised; the site was still built and deployed. Run
+  `uv run pytest`.
+- `ledger push: FAILED` (warning on the run): the deploy is unaffected. The next run starts again from the branch as
+  pushed and re-records every leg still before kickoff; snapshots taken only in the failed run are lost.
+- `Check out ledger` failing means the branch lookup itself failed; the run skips the ledger rather than risk
+  starting a new one.
+- Run it locally: `uv run python -m sspi.refresh --leagues epl --ledger data/ledger` (writes a local ledger, not the
+  branch).

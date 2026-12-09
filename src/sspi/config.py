@@ -3,6 +3,10 @@
 from datetime import timedelta
 from pathlib import Path
 
+# Model version (§8.5): bump on any change to a threshold, OPP_WEIGHT, shrinkage, a flag rule or a hit definition,
+# and add an entry to docs/CHANGELOG-model.md
+MODEL_VERSION = "1.1.0"
+
 # Leagues
 MAJOR_LEAGUES = {  # §6.1, editable: name -> FotMob league id (same ids as config/leagues.yaml)
     "Premier League": "47",
@@ -71,3 +75,9 @@ KICKOFF_TOL = timedelta(minutes=15)  # measured: venue and FotMob kickoffs equal
 # legal-form tokens dropped when normalizing names. Never team qualifiers (II, B, U21, Women, Reserves, ...)
 NAME_DROP_TOKENS = {"fc", "cf", "sc", "afc", "ac", "as", "ss", "ssc", "fk", "sk", "if", "bk", "cd", "ud", "sd",
                     "sv", "club"}
+
+# Forward-test ledger (§8.5)
+GRADE_WINDOW_HOURS = 72  # regrade each run until kickoff + 72 h, then the row is final and never touched again
+BOOTSTRAP_N = 2000  # cluster-bootstrap resamples (matches) for the yield CI
+CALIB_BIN = 0.05  # calibration table bin width on p_adj
+LOW_P = 0.2  # separate stats group: p_adj below this

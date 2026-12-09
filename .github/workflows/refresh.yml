@@ -23,6 +23,10 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:  # job-level replaces the top-level set: contents: write only here, to push the ledger branch
+      contents: write
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -40,8 +44,31 @@ jobs:
           key: fotmob-${{ github.run_id }}
           restore-keys: fotmob-
 
+      # Forward-test ledger (SPEC 8.5) on the orphan `ledger` branch, never on main or in the Actions cache.
+      # Absent branch -> start it; any other failure -> no data/ledger, so a fetch hiccup can't start a fresh
+      # ledger over the real one. `worktree add --orphan` needs git >= 2.42; older git falls back to checkout --orphan.
+      - name: Check out ledger
+        id: ledger
+        continue-on-error: true
+        run: |
+          git --version
+          set +e; git ls-remote --exit-code --heads origin ledger >/dev/null; rc=$?; set -e
+          if [ $rc -eq 0 ]; then
+            git fetch --depth=1 origin ledger
+            git worktree add -B ledger data/ledger FETCH_HEAD
+          elif [ $rc -eq 2 ]; then
+            if ! git worktree add --orphan -b ledger data/ledger; then
+              git worktree add --detach data/ledger
+              git -C data/ledger checkout --orphan ledger
+              git -C data/ledger rm -rfq --ignore-unmatch .
+            fi
+          else
+            echo "ledger: branch lookup failed (exit $rc); ledger skipped this run"; exit 1
+          fi
+
       - name: Refresh
-        run: uv run python -m sspi.refresh  # prints only the run report
+        # prints only the run report
+        run: uv run python -m sspi.refresh $( [ "${{ steps.ledger.outcome }}" = success ] && echo --ledger data/ledger )
 
       - name: Save FotMob cache
         if: always()  # a failed build or deploy never loses fetched pages
@@ -49,6 +76,25 @@ jobs:
         with:
           path: data/cache/fotmob
           key: fotmob-${{ github.run_id }}
+
+      # Never fails the deploy. A failed push is retried by the next run, which starts again from the pushed
+      # branch: legs still before kickoff are recorded again, snapshots taken only in the lost run are gone.
+      - name: Push ledger
+        if: always() && steps.ledger.outcome == 'success'
+        continue-on-error: true
+        working-directory: data/ledger
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "ledger push: no changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "ledger: run ${{ github.run_id }}"
+          for i in 1 2 3; do
+            if git push -q origin HEAD:refs/heads/ledger; then echo "ledger push: ok"; exit 0; fi
+            sleep 15
+          done
+          echo "ledger push: FAILED (retried next run)"
+          echo "::warning::ledger push failed; retried next run"
+          exit 1
 
       - uses: actions/setup-node@v4
         with:

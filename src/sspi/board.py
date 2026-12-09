@@ -17,12 +17,14 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from sspi import analytics as an
+from sspi import ledger
 from sspi.config import (
     ALIASES,
     EARLY_SKIP_HOURS,
     EUROPEAN_LEAGUE_IDS,
     LEAGUES,
     MAJOR_LEAGUES,
+    MODEL_VERSION,
     MAX_PRICE,
     MIN_GAMES,
     MIN_HIT_RATE,
@@ -37,6 +39,7 @@ from sspi.markets import (
     TEAM_FAMILIES,
     Missing,
     Record,
+    et_rule,
     hit,
     other,
     player_sample,
@@ -166,7 +169,7 @@ def _team_of_player(pid: str, teams: list[str], hist: dict[str, list[Match]]) ->
 
 
 def _sample(game: Game, m: Market, side: str, hist, incomplete, aliases):
-    """("team" | "pooled" | "player", sample, team id, opponent id) or a Skip reason."""
+    """("team" | "pooled" | "player", sample, team id, opponent id, player id) or a Skip reason."""
     f = game.fixture
     if m.family in PLAYER:
         tid = game.fotmob_team(m)
@@ -178,7 +181,7 @@ def _sample(game: Game, m: Market, side: str, hist, incomplete, aliases):
             return pid
         team = tid or _team_of_player(pid, teams, hist)
         r = player_sample(m.venue, m.family, m.line, pid, hist.get(team, []))
-        return r if isinstance(r, str) else ("player", r, team, None)
+        return r if isinstance(r, str) else ("player", r, team, None, pid)
     if m.family in TEAM_FAMILIES:
         team = game.fotmob_team(m)
         if team is None:
@@ -191,7 +194,7 @@ def _sample(game: Game, m: Market, side: str, hist, incomplete, aliases):
                     can_go_to_et=game.can_go_to_et)
     if isinstance(s, str):
         return s
-    return ("team" if m.family in TEAM_FAMILIES else "pooled", s, team, opp)
+    return ("team" if m.family in TEAM_FAMILIES else "pooled", s, team, opp, None)
 
 
 def _form(team: str, ms: list[Match]) -> dict:
@@ -262,7 +265,7 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
             if isinstance(got, str):
                 skipped.append(_skip(got, ms, label))
                 continue
-            kind, s, team, opp = got
+            kind, s, team, opp, pid = got
             if kind == "team":
                 rec = s.team
                 p_adj, p_raw, n = an.blend(s.team.h, s.team.n, s.opp.h, s.opp.n)
@@ -296,7 +299,11 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                    "opp_h": s.opp.h if kind != "player" else None, "opp_n": s.opp.n if kind != "player" else None,
                    "streak": an.streak(rec.hits), "last10": last10, "season_break": brk,
                    "edge_adj": _r(an.edge(p_adj, chosen["cost"])), "edge_raw": _r(an.edge(p_raw, chosen["cost"])),
-                   "best": best[0], "contracts": contracts, "flags": fs, "flag": worst(fs)}
+                   "best": best[0], "contracts": contracts, "flags": fs, "flag": worst(fs),
+                   # what the ledger grades with (8.5): FotMob ids and the hit definition, no stats
+                   "team_id": team if kind != "pooled" else None, "player_id": pid,
+                   "incl_et": kind != "player" and et_rule(m.venue, m.family, side, g.can_go_to_et) == "et",
+                   "leagues": [p and p[0] for p in prim]}
             board_legs.append(row)
             window = {"team": _refs(rec, (team,) if kind != "pooled" else (team, opp), pos, kind == "player")}
             if kind == "team":
@@ -353,7 +360,8 @@ def write(out: dict, d: Path = Path("site/data")) -> None:
         days[date_of[leg["game"]]].append(leg)
     games = Counter(g["date"] for g in b["games"])
     dates = [{"date": day, "games": games[day], "legs": len(days[day])} for day in sorted(games)]
-    dump(d / "board" / "index.json", {"generated_at": b["generated_at"], "sources": b["sources"],
+    dump(d / "board" / "index.json", {"generated_at": b["generated_at"], "model_version": MODEL_VERSION,
+                                      "sources": b["sources"],
                                       "dates": dates, "games": b["games"]})
     for day in sorted(games):
         dump(d / "board" / f"{day}.json", {"date": day, "generated_at": b["generated_at"], "legs": days[day]})
@@ -364,9 +372,9 @@ def write(out: dict, d: Path = Path("site/data")) -> None:
         dump(d / "league" / f"{i}.json", obj)
 
 
-def run(budget: int, only_leagues: set[str] | None = None) -> tuple[dict, dict]:
+def run(budget: int, only_leagues: set[str] | None = None, ledger_dir: Path | None = None) -> tuple[dict, dict]:
     """Fetch everything and assemble. `only_leagues`: dev limit to these venue league codes (case-insensitive).
-    Returns (output, report)."""
+    `ledger_dir`: record and grade the forward-test ledger there (8.5). Returns (output, report)."""
     t0, now = time.monotonic(), datetime.now(UTC)
     markets, statuses = [], []
     for mod in (polymarket, kalshi):
@@ -389,8 +397,14 @@ def run(budget: int, only_leagues: set[str] | None = None) -> tuple[dict, dict]:
         dry = fotmob.FotMob(fm.t, now=now, budget=0).fill(todo)
         fill_skipped = not fill_needed([k for k, *_ in todo], now, bool(dry.incomplete))
         fill = dry if fill_skipped else fm.fill(todo)
-    out = assemble(games, fill.histories, set(fill.incomplete), fill.season_start, statuses + [fill.status], now,
-                   aliases)
+        out = assemble(games, fill.histories, set(fill.incomplete), fill.season_start, statuses + [fill.status], now,
+                       aliases)
+        led = None
+        if ledger_dir is not None:
+            try:  # the ledger never stops the site (8.5); grading reads cached match records, fetches within budget
+                led = ledger.update(ledger_dir, out["board"]["legs"], fm.match, now)
+            except Exception as e:  # noqa: BLE001
+                led = {"error": f"{type(e).__name__}: {e}"}
     major_teams = {t for g in games if g.fixture and g.fixture.league_id in MAJOR_IDS
                    for t in (g.fixture.home_id, g.fixture.away_id)}
     report = {
@@ -405,6 +419,7 @@ def run(budget: int, only_leagues: set[str] | None = None) -> tuple[dict, dict]:
                    "incomplete_major": len(set(fill.incomplete) & major_teams),
                    "incomplete_other": len(set(fill.incomplete) - major_teams), "teams": len(fill.histories)},
         "sources": [s.model_dump(mode="json") for s in statuses + [fill.status]],
+        "ledger": led,
         "seconds": round(time.monotonic() - t0),
     }
     return out, report

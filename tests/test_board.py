@@ -6,6 +6,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from sspi import board as bd
+from sspi import ledger
+from sspi.config import MODEL_VERSION
 from sspi.matching import Game
 from sspi.models import Family, Goal, Market, Match, PlayerMatch, SourceStatus
 from sspi.sources.fotmob import Fixture
@@ -228,8 +230,22 @@ def test_write_creates_files_and_clears_stale_ones(tmp_path):
     assert [s["source"] for s in index["sources"]] == ["polymarket", "kalshi", "fotmob"]
     assert index["games"][0]["home"] == {"id": HOME, "name": "Northfield", "abbr": "NOR"}
     assert index["dates"] == [{"date": "2026-12-12", "games": 2, "legs": 2}]   # both are Dec 12 in New York
+    assert index["model_version"] == MODEL_VERSION
     day = json.loads((tmp_path / "board" / "2026-12-12.json").read_text())
     assert [leg["game"] for leg in day["legs"]] == ["5001", "5002"]
+
+
+def test_ledger_records_and_grades_assembled_legs():
+    """Assemble -> ledger: every class recorded with the grading ids; Northfield over 0.5 hits in a 1-0 win."""
+    out = assemble([market(mid="p", yes=0.60, no=0.42)])
+    rows = []
+    assert ledger.record(rows, out["board"]["legs"]) == (2, 0)   # YES and NO side
+    yes = next(r for r in rows if r["side"] == "yes")
+    assert (yes["team_id"], yes["player_id"], yes["incl_et"], yes["leagues"]) == (HOME, None, False, ["47", "47"])
+    assert yes["last_pre_kickoff"]["model_version"] == MODEL_VERSION
+    played = m("5001", HOME, AWAY, (1, 0), 0)
+    ledger.grade(rows, lambda _: played, KO + timedelta(hours=4))
+    assert {r["side"]: r["result"] for r in rows} == {"yes": "hit", "no": "miss"}
 
 
 def test_fill_needed():

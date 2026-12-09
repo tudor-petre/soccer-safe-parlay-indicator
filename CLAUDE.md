@@ -53,13 +53,17 @@
     refresh.py              CLI entry: run pipeline, write site/data, optional --publish
     config.py               every threshold and list named in docs/SPEC.md
     models.py               pydantic models
+    ledger/                 forward-test ledger: record, grade (__init__), stats.py (SPEC 8.5)
   web/src/                  App, main page, match page, league page, leg detail, skipped, checker,
                             pricing.ts (live layer only)
   config/aliases.yaml       name overrides
   tests/                    pytest + synthetic fixtures; tests/vectors/pricing.json
   docs/SPEC.md              design spec, kept current
   docs/DATA_SOURCES.md      verified facts and spike results
+  docs/CHANGELOG-model.md   model versions
   ```
+- **Bump `MODEL_VERSION`** (config.py) on any change to a threshold, `OPP_WEIGHT`, shrinkage, a flag rule or a hit
+  definition, with an entry in `docs/CHANGELOG-model.md`. The ledger groups results by it.
 - `.gitignore`: `.env`, `data/`, `site/data/` on main, `tests/fixtures/real/` (real samples stay local).
 - Every formula in `analytics.py`, every hit function and opponent mirror in `markets.py`, and the
   dedupe in `matching.py` gets a unit test with numbers worked out by hand (as NBA).

@@ -539,6 +539,39 @@ Every 20 minutes (owner, step 7: one run is ~20 min, ~5 min discovery + ~13 min 
 - **Local fallback: documented, not built** (owner, step 7; S1 passed, FotMob answers GitHub's runners). If FotMob
   ever blocks GitHub's servers, the steps are in `docs/OPERATIONS.md`; `refresh.py --publish` is a stub pointing there.
 
+### 8.5 Forward-test ledger (step 7.5)
+Every published leg is recorded before kickoff and graded after the match, so the model can be judged on outcomes
+(and later tuned: $w$, shrinkage, thresholds). `src/sspi/ledger/`; no UI.
+- **Version.** `MODEL_VERSION` (semver, `config.py`) is written into `board/index.json` and every ledger snapshot.
+  It is bumped on any change to a threshold, `OPP_WEIGHT`, shrinkage, a flag rule or a hit definition, with an entry in
+  `docs/CHANGELOG-model.md`. 1.1.0 is the first ledgered version (the 2026-12-09 shrink fix, 7.3).
+- **Record.** One row per canonical key (6.4), every class (safe, risky, over_price, thin). First sight appends the row
+  with `first_seen`; each later run replaces `last_pre_kickoff`. A snapshot's time is the chosen contract's price
+  fetch time; a snapshot at or after kickoff is never recorded and never updates a row, so both freeze at kickoff.
+  Fields: key, match id, kickoff (UTC), league and both teams' primary leagues, market family, period, team/player
+  FotMob id, line, side, incl-ET rule, label; per snapshot: venue, $p_{\text{adj}}$ and $p_{\text{raw}}$ (full
+  precision), all-in cost $c$, edge, class, flags, time, model version. Nothing else from FotMob.
+- **Grade.** From kickoff + `MATCH_DONE_HOURS`, with the board's own hit functions (`markets.hit`,
+  `markets.player_value`) on the cached FotMob record (fetched within the run budget if not cached): `hit`, `miss` or
+  `void`. Rerun every refresh until kickoff + `GRADE_WINDOW_HOURS` (72), then the row is `final` and never touched
+  again. A missing record or field leaves the row ungraded with the reason, and never overwrites an earlier result.
+  Cancelled, postponed and abandoned matches have no final record and stay ungraded (venue rules not verified).
+- **Voids.** A player leg whose player didn't start (Polymarket: refund) or didn't appear (Kalshi: "active but never
+  enters" settles at the last fair price) is `void`. FotMob lists only players who appeared, so a Kalshi player absent
+  from the squad is assumed to settle the same way (owner, 2026-12-09).
+- **Storage.** Orphan branch `ledger`: `legs/{New York kickoff date}.jsonl` (only changed shards rewritten) and
+  `summary.json`. Pushed by `refresh.yml` with `GITHUB_TOKEN` (`contents: write` on the job), inside the `refresh`
+  concurrency group. Never on main, never in the Actions cache. A failed push never fails the deploy; the next run
+  starts again from the pushed branch (snapshots taken only in the lost run are lost).
+- **Stats** (`ledger/stats.py` → `summary.json`, a few lines in the run report). Dedupe on key first, numbers from
+  `last_pre_kickoff`. Groups: model version × class × league type (same / cross / player) × market family, plus per
+  version: all legs (baseline: buy every leg at its price), $p_{\text{adj}} < 0.2$, player legs, and by class. Each:
+  $n$ and $n_{\text{matches}}$, wins $W$, $\sum c$; $z_{\text{naive}} = (W - \sum c)/\sqrt{\sum c(1-c)}$ (independent
+  legs) and $z_{\text{cluster}}$ with the variance $\sum_{\text{match}} (W_m - \sum c_m)^2$; flat yield
+  $W/\sum c - 1$ (one contract per leg: stake $c$, payout 1) with a 95 % CI from a bootstrap over **matches**
+  (legs of one match are correlated; 2000 resamples, fixed seed); calibration in $p_{\text{adj}}$ bins of 0.05
+  (predicted vs actual); mean price move from `first_seen` to `last_pre_kickoff`; voids and ungraded counts.
+
 ## 9. UI (FotMob style, owner)
 
 **Look:** near-black page, rounded charcoal cards with a large corner radius, white primary and grey
@@ -604,7 +637,7 @@ it, unsupported line (push possible), no past matches), with counts.
 - **Same-match legs are marked rough (≈)** with a note: soccer legs in one match are strongly linked
   (BTTS and over 2.5; a team's win and its team total).
 - Implied combo price per venue (product of all-in prices) only when every leg has a price there.
-- No tracker, no log, no settlement in v1.
+- No tracker, no log, no settlement in the checker UI in v1 (the model-level forward-test ledger is 8.5).
 
 ## 11. Spike first (throwaway, before any app code)
 A scratch repo or `scripts/spike/` with a tiny workflow and a static test page. Each item records
@@ -648,6 +681,7 @@ discovery), S6 pass (rules from settled markets; open props list on match day), 
     refresh.py              CLI entry: run pipeline, write site/data, optional --publish
     config.py               every threshold and list named in this doc
     models.py               pydantic models
+    ledger/                 forward-test ledger: record, grade, stats.py (8.5)
   web/src/                  App, main page, match page, league page, leg detail, skipped, checker,
                             pricing.ts (live layer only)
   config/aliases.yaml       name overrides
@@ -718,6 +752,8 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
    runs limited to EPL + UCL with `--leagues`, the full major-league fill runs on GitHub in step 7.)
 7. `refresh.yml` + Pages deploy; first public deploy with snapshot prices (this is architecture A). (Built 2026-12-09:
    Pages artifacts instead of `gh-pages`, every 20 min, early skip keeps filling incomplete histories; 8.2, 8.4.)
+7.5. Forward-test ledger (8.5): `MODEL_VERSION` + `docs/CHANGELOG-model.md`, record/freeze, grade, stats, orphan
+   `ledger` branch pushed from `refresh.yml`. No UI. (Built 2026-12-09.)
 8. UI: main page and board table.
 9. UI: match page, leg detail, league page, Skipped tab.
 10. Live price layer (`pricing.ts` + shared vectors), Polymarket only (S3 passed, S4 failed).

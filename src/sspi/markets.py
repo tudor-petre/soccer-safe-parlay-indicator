@@ -219,6 +219,17 @@ def team_sample(venue: Venue, family: Family, period: Period, side: Side, line: 
     return TeamSample(team, opp, pooled)
 
 
+def player_value(venue: Venue, family: Family, m: Match, player_id: str) -> int | None:
+    """The player's stat in match `m` as the venue settles it, or None when the contract doesn't count this match
+    (Polymarket: no start; Kalshi: no appearance), i.e. void. Raises Missing (lineups, player stats)."""
+    p = next((p for p in _need(m.players, "lineups") if p.player_id == player_id), None)
+    if p is None or (venue == "polymarket" and not p.started):
+        return None
+    v = {F.PLAYER_GOALS: p.goals, F.PLAYER_ASSISTS: p.assists,
+         F.PLAYER_SCORE_OR_ASSIST: None if p.goals is None or p.assists is None else p.goals + p.assists}[family]
+    return _need(v, "player stats")
+
+
 def player_sample(venue: Venue, family: Family, line: float, player_id: str, team_hist: list[Match]) -> Record | str:
     """A player leg's window from his club's history, or its Skip reason (7.1). YES side only (6.4).
 
@@ -231,16 +242,12 @@ def player_sample(venue: Venue, family: Family, line: float, player_id: str, tea
     for m in team_hist:
         if len(hits) == PLAYER_WINDOW:
             break
-        if m.players is None:
-            missing["lineups"] += 1
+        try:
+            v = player_value(venue, family, m, player_id)
+        except Missing as e:
+            missing[e.args[0]] += 1
             continue
-        p = next((p for p in m.players if p.player_id == player_id), None)
-        if p is None or (venue == "polymarket" and not p.started):
-            continue
-        v = {F.PLAYER_GOALS: p.goals, F.PLAYER_ASSISTS: p.assists,
-             F.PLAYER_SCORE_OR_ASSIST: None if p.goals is None or p.assists is None else p.goals + p.assists}[family]
         if v is None:
-            missing["player stats"] += 1
             continue
         hits.append(v > line)
         kickoffs.append(m.kickoff)
