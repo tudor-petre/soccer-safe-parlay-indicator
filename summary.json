@@ -1,63 +1,520 @@
 {
- "rows": 6158,
+ "rows": 7581,
  "versions": {
   "1.1.0": {
    "all_legs": {
-    "calibration": [],
-    "n": 0,
-    "n_matches": 0,
-    "price_move": -0.0021365561870737254,
-    "sum_c": 0,
-    "ungraded": 6158,
+    "calibration": [
+     {
+      "actual": 0.16666666666666666,
+      "bin": [
+       0.0,
+       0.05
+      ],
+      "n": 12,
+      "predicted": 0.0
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.05,
+       0.1
+      ],
+      "n": 11,
+      "predicted": 0.08225108225108223
+     },
+     {
+      "actual": 0.14285714285714285,
+      "bin": [
+       0.1,
+       0.15
+      ],
+      "n": 7,
+      "predicted": 0.12239665096807957
+     },
+     {
+      "actual": 0.4,
+      "bin": [
+       0.15,
+       0.2
+      ],
+      "n": 10,
+      "predicted": 0.17852980352980352
+     },
+     {
+      "actual": 0.16666666666666666,
+      "bin": [
+       0.2,
+       0.25
+      ],
+      "n": 6,
+      "predicted": 0.2116529304029304
+     },
+     {
+      "actual": 0.5,
+      "bin": [
+       0.25,
+       0.3
+      ],
+      "n": 10,
+      "predicted": 0.273489010989011
+     },
+     {
+      "actual": 0.375,
+      "bin": [
+       0.3,
+       0.35
+      ],
+      "n": 8,
+      "predicted": 0.3255208333333333
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.35,
+       0.4
+      ],
+      "n": 1,
+      "predicted": 0.375
+     },
+     {
+      "actual": 0.7142857142857143,
+      "bin": [
+       0.4,
+       0.45
+      ],
+      "n": 7,
+      "predicted": 0.41517857142857145
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.45,
+       0.5
+      ],
+      "n": 1,
+      "predicted": 0.46875
+     },
+     {
+      "actual": 0.5714285714285714,
+      "bin": [
+       0.5,
+       0.55
+      ],
+      "n": 7,
+      "predicted": 0.5044642857142857
+     },
+     {
+      "actual": 0.2857142857142857,
+      "bin": [
+       0.55,
+       0.6
+      ],
+      "n": 7,
+      "predicted": 0.5848214285714286
+     },
+     {
+      "actual": 1.0,
+      "bin": [
+       0.6,
+       0.65
+      ],
+      "n": 1,
+      "predicted": 0.625
+     },
+     {
+      "actual": 0.6666666666666666,
+      "bin": [
+       0.65,
+       0.7
+      ],
+      "n": 6,
+      "predicted": 0.6770833333333334
+     },
+     {
+      "actual": 0.3333333333333333,
+      "bin": [
+       0.7,
+       0.75
+      ],
+      "n": 6,
+      "predicted": 0.7227564102564102
+     },
+     {
+      "actual": 0.6666666666666666,
+      "bin": [
+       0.75,
+       0.8
+      ],
+      "n": 6,
+      "predicted": 0.7764423076923078
+     },
+     {
+      "actual": 0.5555555555555556,
+      "bin": [
+       0.8,
+       0.85
+      ],
+      "n": 9,
+      "predicted": 0.8218355718355719
+     },
+     {
+      "actual": 0.8333333333333334,
+      "bin": [
+       0.85,
+       0.9
+      ],
+      "n": 6,
+      "predicted": 0.8794261294261294
+     },
+     {
+      "actual": 1.0,
+      "bin": [
+       0.9,
+       0.95
+      ],
+      "n": 8,
+      "predicted": 0.9151785714285714
+     }
+    ],
+    "n": 129,
+    "n_matches": 1,
+    "price_move": -0.0010929142593325426,
+    "sum_c": 83.98734799999998,
+    "ungraded": 7452,
     "voids": 0,
-    "wins": 0,
-    "yield": null,
-    "yield_ci95": null,
-    "z_cluster": null,
-    "z_naive": null
+    "wins": 56,
+    "yield": -0.3332329055085772,
+    "yield_ci95": [
+     -0.3332329055085772,
+     -0.3332329055085772
+    ],
+    "z_cluster": -1.0,
+    "z_naive": -7.623440249472478
    },
    "by_class": {
     "over_price": {
-     "calibration": [],
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.0004201706263498911,
-     "sum_c": 0,
-     "ungraded": 463,
+     "calibration": [
+      {
+       "actual": 0.16666666666666666,
+       "bin": [
+        0.0,
+        0.05
+       ],
+       "n": 12,
+       "predicted": 0.0
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 3,
+       "predicted": 0.07539682539682539
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.1,
+        0.15
+       ],
+       "n": 1,
+       "predicted": 0.13333333333333333
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 1,
+       "predicted": 0.18181818181818182
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 2,
+       "predicted": 0.21428571428571427
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 2,
+       "predicted": 0.2857142857142857
+      },
+      {
+       "actual": 0.5,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 2,
+       "predicted": 0.33333333333333326
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 1,
+       "predicted": 0.6875
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.7980769230769231
+      },
+      {
+       "actual": 0.3333333333333333,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 3,
+       "predicted": 0.8147130647130648
+      },
+      {
+       "actual": 0.8333333333333334,
+       "bin": [
+        0.85,
+        0.9
+       ],
+       "n": 6,
+       "predicted": 0.8794261294261294
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 7,
+       "predicted": 0.9166666666666667
+      }
+     ],
+     "n": 41,
+     "n_matches": 1,
+     "price_move": 0.0005592174603174618,
+     "sum_c": 40.285405000000004,
+     "ungraded": 589,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 17,
+     "yield": -0.5780109446584936,
+     "yield_ci95": [
+      -0.5780109446584936,
+      -0.5780109446584936
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -27.852788185727256
     },
     "risky": {
-     "calibration": [],
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.002388573019579666,
-     "sum_c": 0,
-     "ungraded": 5567,
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 8,
+       "predicted": 0.08482142857142855
+      },
+      {
+       "actual": 0.16666666666666666,
+       "bin": [
+        0.1,
+        0.15
+       ],
+       "n": 6,
+       "predicted": 0.12057387057387059
+      },
+      {
+       "actual": 0.4444444444444444,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 9,
+       "predicted": 0.17816442816442815
+      },
+      {
+       "actual": 0.25,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 4,
+       "predicted": 0.21033653846153846
+      },
+      {
+       "actual": 0.625,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 8,
+       "predicted": 0.2704326923076923
+      },
+      {
+       "actual": 0.3333333333333333,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 6,
+       "predicted": 0.3229166666666667
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.35,
+        0.4
+       ],
+       "n": 1,
+       "predicted": 0.375
+      },
+      {
+       "actual": 0.7142857142857143,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 7,
+       "predicted": 0.41517857142857145
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.45,
+        0.5
+       ],
+       "n": 1,
+       "predicted": 0.46875
+      },
+      {
+       "actual": 0.5714285714285714,
+       "bin": [
+        0.5,
+        0.55
+       ],
+       "n": 7,
+       "predicted": 0.5044642857142857
+      },
+      {
+       "actual": 0.2857142857142857,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 7,
+       "predicted": 0.5848214285714286
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.6,
+        0.65
+       ],
+       "n": 1,
+       "predicted": 0.625
+      },
+      {
+       "actual": 0.6,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 5,
+       "predicted": 0.675
+      },
+      {
+       "actual": 0.3333333333333333,
+       "bin": [
+        0.7,
+        0.75
+       ],
+       "n": 6,
+       "predicted": 0.7227564102564102
+      },
+      {
+       "actual": 0.75,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 4,
+       "predicted": 0.765625
+      }
+     ],
+     "n": 80,
+     "n_matches": 1,
+     "price_move": -0.0013093769265300021,
+     "sum_c": 36.71930699999999,
+     "ungraded": 6603,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 33,
+     "yield": -0.1012902285982683,
+     "yield_ci95": [
+      -0.1012902285982683,
+      -0.1012902285982683
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -1.0750007779805322
     },
     "safe": {
-     "calibration": [],
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.003848413793103447,
-     "sum_c": 0,
-     "ungraded": 87,
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.7980769230769231
+      },
+      {
+       "actual": 0.6666666666666666,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 6,
+       "predicted": 0.8253968253968255
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 1,
+       "predicted": 0.9047619047619048
+      }
+     ],
+     "n": 8,
+     "n_matches": 1,
+     "price_move": 0.0004972511013215844,
+     "sum_c": 6.982636,
+     "ungraded": 219,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 6,
+     "yield": -0.1407256514588474,
+     "yield_ci95": [
+      -0.1407256514588474,
+      -0.1407256514588474
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -1.0927541752905479
     },
     "thin": {
      "calibration": [],
@@ -82,9 +539,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0004987222222222229,
+     "price_move": 0.0006765749999999987,
      "sum_c": 0,
-     "ungraded": 36,
+     "ungraded": 40,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -99,9 +556,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0041995897435897446,
+     "price_move": -0.00861627272727273,
      "sum_c": 0,
-     "ungraded": 39,
+     "ungraded": 33,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -116,9 +573,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.00150354193548387,
+     "price_move": 0.0016993090909090938,
      "sum_c": 0,
-     "ungraded": 155,
+     "ungraded": 165,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -133,7 +590,7 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.0005315000000000022,
+     "price_move": 0.0035874285714285747,
      "sum_c": 0,
      "ungraded": 14,
      "voids": 0,
@@ -150,9 +607,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0006568362068965522,
+     "price_move": 8.039823008849762e-05,
      "sum_c": 0,
-     "ungraded": 116,
+     "ungraded": 113,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -167,9 +624,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.0031210000000000035,
+     "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 3,
+     "ungraded": 2,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -178,38 +635,118 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.16666666666666666,
+       "bin": [
+        0.0,
+        0.05
+       ],
+       "n": 12,
+       "predicted": 0.0
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 3,
+       "predicted": 0.07539682539682539
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.1,
+        0.15
+       ],
+       "n": 1,
+       "predicted": 0.13333333333333333
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 1,
+       "predicted": 0.18181818181818182
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 2,
+       "predicted": 0.21428571428571427
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 2,
+       "predicted": 0.2857142857142857
+      },
+      {
+       "actual": 0.5,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 2,
+       "predicted": 0.33333333333333326
+      }
+     ],
      "class": "over_price",
      "family": "player_goals",
      "league_type": "player",
-     "n": 0,
-     "n_matches": 0,
+     "n": 23,
+     "n_matches": 1,
      "price_move": 0.0,
-     "sum_c": 0,
-     "ungraded": 23,
+     "sum_c": 22.590100000000003,
+     "ungraded": 0,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 3,
+     "yield": -0.8671984630435456,
+     "yield_ci95": [
+      -0.8671984630435456,
+      -0.8671984630435456
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -30.927680763381442
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 1,
+       "predicted": 0.6875
+      }
+     ],
      "class": "over_price",
      "family": "btts",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.001331571428571432,
-     "sum_c": 0,
-     "ungraded": 7,
+     "n": 1,
+     "n_matches": 1,
+     "price_move": -0.0004905789473684223,
+     "sum_c": 0.981372,
+     "ungraded": 18,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 1,
+     "yield": 0.018981589040649283,
+     "yield_ci95": [
+      0.018981589040649283,
+      0.018981589040649283
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 0.1377736877660215
     },
     {
      "calibration": [],
@@ -220,7 +757,24 @@
      "n_matches": 0,
      "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 4,
+     "ungraded": 14,
+     "voids": 0,
+     "wins": 0,
+     "yield": null,
+     "yield_ci95": null,
+     "z_cluster": null,
+     "z_naive": null
+    },
+    {
+     "calibration": [],
+     "class": "over_price",
+     "family": "draw",
+     "league_type": "same",
+     "n": 0,
+     "n_matches": 0,
+     "price_move": 0.0,
+     "sum_c": 0,
+     "ungraded": 2,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -237,7 +791,7 @@
      "n_matches": 0,
      "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 4,
+     "ungraded": 16,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -246,38 +800,91 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 1,
+       "predicted": 0.9047619047619048
+      }
+     ],
      "class": "over_price",
      "family": "no_goal",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.0,
-     "sum_c": 0,
-     "ungraded": 5,
+     "n": 1,
+     "n_matches": 1,
+     "price_move": 5.6000000000000494e-05,
+     "sum_c": 0.981372,
+     "ungraded": 13,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 1,
+     "yield": 0.018981589040649283,
+     "yield_ci95": [
+      0.018981589040649283,
+      0.018981589040649283
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 0.1377736877660215
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.7980769230769231
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 2,
+       "predicted": 0.8173076923076923
+      },
+      {
+       "actual": 0.75,
+       "bin": [
+        0.85,
+        0.9
+       ],
+       "n": 4,
+       "predicted": 0.8846153846153846
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 3,
+       "predicted": 0.9166666666666666
+      }
+     ],
      "class": "over_price",
      "family": "spread",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.00013045454545455227,
-     "sum_c": 0,
-     "ungraded": 33,
+     "n": 10,
+     "n_matches": 1,
+     "price_move": -0.00014559374999999786,
+     "sum_c": 9.852532,
+     "ungraded": 86,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 6,
+     "yield": -0.3910194861584819,
+     "yield_ci95": [
+      -0.3910194861584819,
+      -0.3910194861584819
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -10.139316534000242
     },
     {
      "calibration": [],
@@ -288,7 +895,7 @@
      "n_matches": 0,
      "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 5,
+     "ungraded": 15,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -297,15 +904,63 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 1,
+       "predicted": 0.8095238095238095
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.85,
+        0.9
+       ],
+       "n": 2,
+       "predicted": 0.8690476190476191
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 3,
+       "predicted": 0.9206349206349206
+      }
+     ],
      "class": "over_price",
      "family": "total",
      "league_type": "same",
+     "n": 6,
+     "n_matches": 1,
+     "price_move": 0.004873333333333335,
+     "sum_c": 5.880029,
+     "ungraded": 54,
+     "voids": 0,
+     "wins": 6,
+     "yield": 0.020403130664831792,
+     "yield_ci95": [
+      0.020403130664831792,
+      0.020403130664831792
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 0.35107354833681337
+    },
+    {
+     "calibration": [],
+     "class": "over_price",
+     "family": "winner",
+     "league_type": "same",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.014981736842105272,
+     "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 19,
+     "ungraded": 4,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -320,7 +975,7 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.006643636752136754,
+     "price_move": 0.005106688034188029,
      "sum_c": 0,
      "ungraded": 234,
      "voids": 0,
@@ -337,9 +992,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.00410026510067114,
+     "price_move": -0.0012303986486486473,
      "sum_c": 0,
-     "ungraded": 596,
+     "ungraded": 592,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -354,7 +1009,7 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0027203504273504296,
+     "price_move": -0.0035917393162393173,
      "sum_c": 0,
      "ungraded": 234,
      "voids": 0,
@@ -371,7 +1026,7 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.009101329787234044,
+     "price_move": -0.010469781914893618,
      "sum_c": 0,
      "ungraded": 188,
      "voids": 0,
@@ -388,9 +1043,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.012800153846153848,
+     "price_move": -0.016211372881355938,
      "sum_c": 0,
-     "ungraded": 52,
+     "ungraded": 59,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -405,9 +1060,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0034456034236804572,
+     "price_move": 0.0006064370477568742,
      "sum_c": 0,
-     "ungraded": 701,
+     "ungraded": 691,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -439,7 +1094,7 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.004338161725067386,
+     "price_move": -0.005762654986522913,
      "sum_c": 0,
      "ungraded": 742,
      "voids": 0,
@@ -456,9 +1111,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0022897838795394154,
+     "price_move": -0.0008012566137566142,
      "sum_c": 0,
-     "ungraded": 1129,
+     "ungraded": 1134,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -473,9 +1128,9 @@
      "league_type": "cross",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.001960154838709678,
+     "price_move": -0.002706643776824037,
      "sum_c": 0,
-     "ungraded": 465,
+     "ungraded": 466,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -507,7 +1162,7 @@
      "league_type": "player",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0006307453083109918,
+     "price_move": -0.0007165120643431633,
      "sum_c": 0,
      "ungraded": 373,
      "voids": 0,
@@ -535,21 +1190,70 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 1,
+       "predicted": 0.21875
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 1,
+       "predicted": 0.3125
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 1,
+       "predicted": 0.40625
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 1,
+       "predicted": 0.59375
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.78125
+      }
+     ],
      "class": "risky",
      "family": "btts",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.0018381111111111128,
-     "sum_c": 0,
-     "ungraded": 36,
+     "n": 5,
+     "n_matches": 1,
+     "price_move": -0.0047499074074074076,
+     "sum_c": 2.712562,
+     "ungraded": 103,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 2,
+     "yield": -0.26268966386759085,
+     "yield_ci95": [
+      -0.26268966386759085,
+      -0.26268966386759085
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -0.7001426579687366
     },
     {
      "calibration": [],
@@ -558,9 +1262,9 @@
      "league_type": "same",
      "n": 0,
      "n_matches": 0,
-     "price_move": -0.0005646235294117649,
+     "price_move": -0.002860029850746269,
      "sum_c": 0,
-     "ungraded": 85,
+     "ungraded": 268,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -569,72 +1273,232 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 1,
+       "predicted": 0.3125
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.35,
+        0.4
+       ],
+       "n": 1,
+       "predicted": 0.375
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 1,
+       "predicted": 0.40625
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 1,
+       "predicted": 0.59375
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.6,
+        0.65
+       ],
+       "n": 1,
+       "predicted": 0.625
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 1,
+       "predicted": 0.6875
+      }
+     ],
      "class": "risky",
      "family": "draw",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.018029625,
-     "sum_c": 0,
-     "ungraded": 32,
+     "n": 6,
+     "n_matches": 1,
+     "price_move": 0.005888955555555555,
+     "sum_c": 4.044935,
+     "ungraded": 84,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 3,
+     "yield": -0.2583317160844364,
+     "yield_ci95": [
+      -0.2583317160844364,
+      -0.2583317160844364
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -1.0162767904412948
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 1,
+       "predicted": 0.4375
+      },
+      {
+       "actual": 0.5,
+       "bin": [
+        0.5,
+        0.55
+       ],
+       "n": 2,
+       "predicted": 0.5
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 1,
+       "predicted": 0.5625
+      }
+     ],
      "class": "risky",
      "family": "first_to_score",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.0029375625000000044,
-     "sum_c": 0,
-     "ungraded": 32,
+     "n": 4,
+     "n_matches": 1,
+     "price_move": -0.0019700869565217423,
+     "sum_c": 2.9997489999999996,
+     "ungraded": 88,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 2,
+     "yield": -0.33327755088842426,
+     "yield_ci95": [
+      -0.33327755088842426,
+      -0.33327755088842426
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -1.2032701612077776
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 1,
+       "predicted": 0.09523809523809523
+      }
+     ],
      "class": "risky",
      "family": "no_goal",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.0021035999999999997,
-     "sum_c": 0,
-     "ungraded": 10,
+     "n": 1,
+     "n_matches": 1,
+     "price_move": -0.019314032258064516,
+     "sum_c": 0.127392,
+     "ungraded": 30,
      "voids": 0,
      "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "yield": -1.0,
+     "yield_ci95": [
+      -1.0,
+      -1.0
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -0.3820863148034763
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 3,
+       "predicted": 0.0833333333333333
+      },
+      {
+       "actual": 0.25,
+       "bin": [
+        0.1,
+        0.15
+       ],
+       "n": 4,
+       "predicted": 0.1153846153846154
+      },
+      {
+       "actual": 0.6666666666666666,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 3,
+       "predicted": 0.17307692307692304
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 1,
+       "predicted": 0.20192307692307693
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 1,
+       "predicted": 0.25240384615384615
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.7,
+        0.75
+       ],
+       "n": 1,
+       "predicted": 0.7475961538461539
+      }
+     ],
      "class": "risky",
      "family": "spread",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.009170226666666665,
-     "sum_c": 0,
-     "ungraded": 75,
+     "n": 13,
+     "n_matches": 1,
+     "price_move": 0.002166978260869565,
+     "sum_c": 2.178736,
+     "ungraded": 217,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 5,
+     "yield": 1.2949086075596128,
+     "yield_ci95": [
+      1.2949086075596128,
+      1.2949086075596128
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 2.6728352015440606
     },
     {
      "calibration": [],
@@ -645,7 +1509,7 @@
      "n_matches": 0,
      "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 7,
+     "ungraded": 35,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -654,55 +1518,337 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 2,
+       "predicted": 0.17307692307692307
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 1,
+       "predicted": 0.20192307692307693
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 3,
+       "predicted": 0.27163461538461536
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 1,
+       "predicted": 0.3125
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 2,
+       "predicted": 0.421875
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.45,
+        0.5
+       ],
+       "n": 1,
+       "predicted": 0.46875
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.5,
+        0.55
+       ],
+       "n": 1,
+       "predicted": 0.53125
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 2,
+       "predicted": 0.578125
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 1,
+       "predicted": 0.6875
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.7,
+        0.75
+       ],
+       "n": 2,
+       "predicted": 0.7175480769230769
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.75
+      }
+     ],
      "class": "risky",
      "family": "team_total",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.003440410526315789,
-     "sum_c": 0,
-     "ungraded": 95,
+     "n": 17,
+     "n_matches": 1,
+     "price_move": -0.0011705627530364388,
+     "sum_c": 7.913056000000001,
+     "ungraded": 230,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 7,
+     "yield": -0.11538601521333869,
+     "yield_ci95": [
+      -0.11538601521333869,
+      -0.11538601521333869
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -0.5309515622812648
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.05,
+        0.1
+       ],
+       "n": 4,
+       "predicted": 0.08333333333333331
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.1,
+        0.15
+       ],
+       "n": 2,
+       "predicted": 0.130952380952381
+      },
+      {
+       "actual": 0.5,
+       "bin": [
+        0.15,
+        0.2
+       ],
+       "n": 4,
+       "predicted": 0.1845238095238095
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.2,
+        0.25
+       ],
+       "n": 1,
+       "predicted": 0.21875
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 1,
+       "predicted": 0.28125
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 1,
+       "predicted": 0.3125
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 1,
+       "predicted": 0.40625
+      },
+      {
+       "actual": 0.5,
+       "bin": [
+        0.5,
+        0.55
+       ],
+       "n": 4,
+       "predicted": 0.5
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 1,
+       "predicted": 0.59375
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 1,
+       "predicted": 0.6875
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.7,
+        0.75
+       ],
+       "n": 1,
+       "predicted": 0.71875
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.78125
+      }
+     ],
      "class": "risky",
      "family": "total",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.008174007194244604,
-     "sum_c": 0,
-     "ungraded": 139,
+     "n": 22,
+     "n_matches": 1,
+     "price_move": 0.004127579601990049,
+     "sum_c": 8.800261999999996,
+     "ungraded": 380,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 8,
+     "yield": -0.09093615621898499,
+     "yield_ci95": [
+      -0.09093615621898499,
+      -0.09093615621898499
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -0.4523616021395346
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.0,
+       "bin": [
+        0.25,
+        0.3
+       ],
+       "n": 3,
+       "predicted": 0.27163461538461536
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.3,
+        0.35
+       ],
+       "n": 2,
+       "predicted": 0.34375
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.4,
+        0.45
+       ],
+       "n": 1,
+       "predicted": 0.40625
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.55,
+        0.6
+       ],
+       "n": 1,
+       "predicted": 0.59375
+      },
+      {
+       "actual": 0.0,
+       "bin": [
+        0.65,
+        0.7
+       ],
+       "n": 2,
+       "predicted": 0.65625
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.7,
+        0.75
+       ],
+       "n": 2,
+       "predicted": 0.7175480769230769
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.75
+      }
+     ],
      "class": "risky",
      "family": "winner",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.014111333333333335,
-     "sum_c": 0,
-     "ungraded": 66,
+     "n": 12,
+     "n_matches": 1,
+     "price_move": 0.004462455497382199,
+     "sum_c": 7.942614999999999,
+     "ungraded": 179,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 6,
+     "yield": -0.24458128714535443,
+     "yield_ci95": [
+      -0.24458128714535443,
+      -0.24458128714535443
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -1.4187397242770854
     },
     {
      "calibration": [],
@@ -711,9 +1857,9 @@
      "league_type": "same",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.001874599999999993,
+     "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 5,
+     "ungraded": 11,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -728,9 +1874,9 @@
      "league_type": "same",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.0051583333333333386,
+     "price_move": -0.0006964615384615389,
      "sum_c": 0,
-     "ungraded": 9,
+     "ungraded": 26,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -747,7 +1893,7 @@
      "n_matches": 0,
      "price_move": 0.0,
      "sum_c": 0,
-     "ungraded": 2,
+     "ungraded": 10,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -756,21 +1902,34 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 1,
+       "predicted": 0.8461538461538461
+      }
+     ],
      "class": "safe",
      "family": "spread",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": -0.0009648636363636362,
-     "sum_c": 0,
-     "ungraded": 22,
+     "n": 1,
+     "n_matches": 1,
+     "price_move": -0.00038603389830508693,
+     "sum_c": 0.934557,
+     "ungraded": 58,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 1,
+     "yield": 0.07002569131684866,
+     "yield_ci95": [
+      0.07002569131684866,
+      0.07002569131684866
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 0.2646236786775676
     },
     {
      "calibration": [],
@@ -790,38 +1949,82 @@
      "z_naive": null
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 1.0,
+       "bin": [
+        0.75,
+        0.8
+       ],
+       "n": 1,
+       "predicted": 0.7980769230769231
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 2,
+       "predicted": 0.8269230769230769
+      }
+     ],
      "class": "safe",
      "family": "team_total",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.014414428571428566,
-     "sum_c": 0,
-     "ungraded": 14,
+     "n": 3,
+     "n_matches": 1,
+     "price_move": 0.004513899999999997,
+     "sum_c": 2.616131,
+     "ungraded": 27,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 3,
+     "yield": 0.14673156657675013,
+     "yield_ci95": [
+      0.14673156657675013,
+      0.14673156657675013
+     ],
+     "z_cluster": 1.0,
+     "z_naive": 0.6900158737768728
     },
     {
-     "calibration": [],
+     "calibration": [
+      {
+       "actual": 0.3333333333333333,
+       "bin": [
+        0.8,
+        0.85
+       ],
+       "n": 3,
+       "predicted": 0.8174603174603176
+      },
+      {
+       "actual": 1.0,
+       "bin": [
+        0.9,
+        0.95
+       ],
+       "n": 1,
+       "predicted": 0.9047619047619048
+      }
+     ],
      "class": "safe",
      "family": "total",
      "league_type": "same",
-     "n": 0,
-     "n_matches": 0,
-     "price_move": 0.0030762187499999982,
-     "sum_c": 0,
-     "ungraded": 32,
+     "n": 4,
+     "n_matches": 1,
+     "price_move": 0.00043827160493826995,
+     "sum_c": 3.4319479999999998,
+     "ungraded": 77,
      "voids": 0,
-     "wins": 0,
-     "yield": null,
-     "yield_ci95": null,
-     "z_cluster": null,
-     "z_naive": null
+     "wins": 2,
+     "yield": -0.41724058756134996,
+     "yield_ci95": [
+      -0.41724058756134996,
+      -0.41724058756134996
+     ],
+     "z_cluster": -1.0,
+     "z_naive": -2.163761565037993
     },
     {
      "calibration": [],
@@ -830,9 +2033,9 @@
      "league_type": "same",
      "n": 0,
      "n_matches": 0,
-     "price_move": 0.0,
+     "price_move": -0.0019063333333333308,
      "sum_c": 0,
-     "ungraded": 2,
+     "ungraded": 9,
      "voids": 0,
      "wins": 0,
      "yield": null,
@@ -893,32 +2096,139 @@
     }
    ],
    "p_adj_below_0.2": {
-    "calibration": [],
-    "n": 0,
-    "n_matches": 0,
-    "price_move": -0.0020180456760048723,
-    "sum_c": 0,
-    "ungraded": 1642,
+    "calibration": [
+     {
+      "actual": 0.16666666666666666,
+      "bin": [
+       0.0,
+       0.05
+      ],
+      "n": 12,
+      "predicted": 0.0
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.05,
+       0.1
+      ],
+      "n": 11,
+      "predicted": 0.08225108225108223
+     },
+     {
+      "actual": 0.14285714285714285,
+      "bin": [
+       0.1,
+       0.15
+      ],
+      "n": 7,
+      "predicted": 0.12239665096807957
+     },
+     {
+      "actual": 0.4,
+      "bin": [
+       0.15,
+       0.2
+      ],
+      "n": 10,
+      "predicted": 0.17852980352980352
+     }
+    ],
+    "n": 40,
+    "n_matches": 1,
+    "price_move": 0.0007957985424258196,
+    "sum_c": 19.936556000000003,
+    "ungraded": 1881,
     "voids": 0,
-    "wins": 0,
-    "yield": null,
-    "yield_ci95": null,
-    "z_cluster": null,
-    "z_naive": null
+    "wins": 7,
+    "yield": -0.6488861967934683,
+    "yield_ci95": [
+     -0.6488861967934683,
+     -0.6488861967934683
+    ],
+    "z_cluster": -1.0,
+    "z_naive": -8.259987258921216
    },
    "player_legs": {
-    "calibration": [],
-    "n": 0,
-    "n_matches": 0,
-    "price_move": -0.00034751550960118163,
-    "sum_c": 0,
-    "ungraded": 677,
+    "calibration": [
+     {
+      "actual": 0.16666666666666666,
+      "bin": [
+       0.0,
+       0.05
+      ],
+      "n": 12,
+      "predicted": 0.0
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.05,
+       0.1
+      ],
+      "n": 3,
+      "predicted": 0.07539682539682539
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.1,
+       0.15
+      ],
+      "n": 1,
+      "predicted": 0.13333333333333333
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.15,
+       0.2
+      ],
+      "n": 1,
+      "predicted": 0.18181818181818182
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.2,
+       0.25
+      ],
+      "n": 2,
+      "predicted": 0.21428571428571427
+     },
+     {
+      "actual": 0.0,
+      "bin": [
+       0.25,
+       0.3
+      ],
+      "n": 2,
+      "predicted": 0.2857142857142857
+     },
+     {
+      "actual": 0.5,
+      "bin": [
+       0.3,
+       0.35
+      ],
+      "n": 2,
+      "predicted": 0.33333333333333326
+     }
+    ],
+    "n": 23,
+    "n_matches": 1,
+    "price_move": -0.0003947695716395863,
+    "sum_c": 22.590100000000003,
+    "ungraded": 654,
     "voids": 0,
-    "wins": 0,
-    "yield": null,
-    "yield_ci95": null,
-    "z_cluster": null,
-    "z_naive": null
+    "wins": 3,
+    "yield": -0.8671984630435456,
+    "yield_ci95": [
+     -0.8671984630435456,
+     -0.8671984630435456
+    ],
+    "z_cluster": -1.0,
+    "z_naive": -30.927680763381442
    }
   }
  },
