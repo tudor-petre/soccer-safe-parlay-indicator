@@ -1,1 +1,82 @@
-"""Hit rate, streak, shrinkage, opponent-adjusted p, fees, cost, edge, cheaper (port of NBA functions)."""
+"""SPEC 7.3: hit rate, streak, squares, shrinkage, opponent-adjusted p, fees, cost, cheaper, edge.
+
+Ported from the NBA app (`safe-parlay-indicator/src/spi/analytics.py`). Differences:
+- `shrink` is NBA `p_adjusted` with config defaults; `p_raw` here is the hit rate (NBA: 1.0 over the active streak).
+- `blend` (opponent adjustment) is new: soccer team legs mix the team's and the opponent mirror's records.
+- `streak` takes hit booleans (NBA: stat values and a threshold).
+- The Kalshi fee feeds cost and edge (NBA: display only), since Kalshi is a full venue here.
+- `cheaper` is n-way over equivalent contracts: it returns the keys tied within `tol` of the lowest cost
+  (NBA: "polymarket" / "kalshi" / "same") and ignores missing prices (NBA: None if either was missing).
+- No comfort score, margins or near misses (not in the soccer spec).
+`polymarket_fee`, `kalshi_fee`, `cost`, `cheaper` and `edge` are mirrored by web/src/pricing.ts and checked
+against tests/vectors/pricing.json (7.4).
+"""
+
+from datetime import datetime
+
+from sspi.config import CHEAPER_TOL, KALSHI_FEE_RATE, LAST_N_SQUARES, OPP_WEIGHT, PRIOR_MEAN, PRIOR_WEIGHT
+
+
+def hit_rate(h: int, n: int) -> float | None:
+    return h / n if n else None
+
+
+def streak(hits: list[bool]) -> int:
+    """Consecutive most recent hits (newest first)."""
+    s = 0
+    for x in hits:
+        if not x:
+            break
+        s += 1
+    return s
+
+
+def squares(hits: list[bool], kickoffs: list[datetime], season_start: datetime,
+            n: int = LAST_N_SQUARES) -> tuple[list[bool], int | None]:
+    """Last n hit/miss squares (newest first) and the index of the first one before `season_start`
+    (the season break is drawn before it), None when all n are from this season."""
+    return hits[:n], next((i for i, k in enumerate(kickoffs[:n]) if k < season_start), None)
+
+
+def shrink(h: int, n: int, k: float = PRIOR_WEIGHT, m: float = PRIOR_MEAN) -> float | None:
+    """s(h, n) = (h + k*m') / (n + k), m' = min(m, h/n): the prior can only pull p down. None with no games."""
+    if n == 0:
+        return None
+    return (h + k * min(m, h / n)) / (n + k)
+
+
+def blend(ht: int, nt: int, ho: int, no: int, w: float = OPP_WEIGHT) -> tuple[float, float, int] | None:
+    """(p_adj, p_raw, n) for a team leg from the team's record (ht/nt) and the opponent mirror's (ho/no).
+    None when either record is empty (the leg is Skipped, never ranked on one side)."""
+    if not nt or not no:
+        return None
+    return (w * shrink(ht, nt) + (1 - w) * shrink(ho, no), w * ht / nt + (1 - w) * ho / no, min(nt, no))
+
+
+def polymarket_fee(ask: float, theta: float) -> float:
+    """Polymarket US taker fee per contract, theta * p * (1 - p), unrounded (rounding is per order)."""
+    return theta * ask * (1 - ask)
+
+
+def kalshi_fee(ask: float, multiplier: float = 1.0) -> float:
+    """Kalshi taker fee per contract, 0.07 * M * p * (1 - p), unrounded (rounding is per order)."""
+    return KALSHI_FEE_RATE * multiplier * ask * (1 - ask)
+
+
+def cost(venue: str, ask: float, coef: float) -> float:
+    """All-in cost per contract: ask + fee. `coef` = Polymarket theta or Kalshi fee multiplier M."""
+    return ask + (polymarket_fee(ask, coef) if venue == "polymarket" else kalshi_fee(ask, coef))
+
+
+def cheaper(costs: dict[str, float | None], tol: float = CHEAPER_TOL) -> list[str]:
+    """Keys of the contracts whose all-in cost is within `tol` of the lowest, in input order.
+    Missing (None/NaN) costs are ignored; [] when there is none."""
+    ok = {k: c for k, c in costs.items() if c is not None and c == c}
+    if not ok:
+        return []
+    lo = min(ok.values())
+    return [k for k, c in ok.items() if c - lo < tol]
+
+
+def edge(p: float | None, c: float | None) -> float | None:
+    return None if p is None or c is None else p - c

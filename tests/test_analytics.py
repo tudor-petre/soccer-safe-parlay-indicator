@@ -1,0 +1,70 @@
+"""SPEC 7.3 formulas with numbers worked out by hand."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from sspi import analytics as an
+
+approx = pytest.approx
+
+
+def test_hit_rate_and_streak():
+    assert an.hit_rate(19, 20) == 0.95
+    assert an.hit_rate(0, 0) is None
+    assert an.streak([True, True, False, True]) == 2
+    assert an.streak([False, True]) == 0
+    assert an.streak([]) == 0
+
+
+def test_squares_mark_the_season_break():
+    t = datetime(2026, 12, 1, tzinfo=UTC)
+    ks = [t - timedelta(days=7 * i) for i in range(12)]  # newest first
+    hits = [i % 3 != 0 for i in range(12)]
+    season = t - timedelta(days=7 * 4 - 1)  # squares 0-3 this season, 4+ last season
+    assert an.squares(hits, ks, season) == (hits[:10], 4)
+    assert an.squares(hits, ks, t - timedelta(days=365)) == (hits[:10], None)  # no break in the last 10
+    assert an.squares([True], [t], t) == ([True], None)                         # kickoff == start: this season
+
+
+def test_shrink():
+    assert an.shrink(19, 20) == approx(0.9)    # (19 + 10*0.8) / 30, m' = 0.8
+    assert an.shrink(12, 20) == approx(0.6)    # m' = min(0.8, 0.6): (12 + 6) / 30
+    assert an.shrink(10, 10) == approx(0.9)    # (10 + 8) / 20
+    assert an.shrink(0, 5) == 0.0              # m' = 0
+    assert an.shrink(0, 0) is None
+
+
+def test_blend_worked_example():
+    """SPEC 7.3: Man City scored 1+ in 19/20, Chelsea conceded 1+ in 12/20."""
+    p_adj, p_raw, n = an.blend(19, 20, 12, 20)
+    assert p_adj == approx(0.750)   # 0.5*0.9 + 0.5*0.6
+    assert p_raw == approx(0.775)   # 0.5*0.95 + 0.5*0.60
+    assert n == 20
+
+
+def test_blend_weights_and_n():
+    p_adj, p_raw, n = an.blend(8, 10, 5, 15, w=0.75)
+    # s_t = (8+8)/20 = 0.8, s_o = (5 + 10/3)/25 = 1/3; p_adj = 0.6 + 1/12; p_raw = 0.6 + 1/12 too
+    assert p_adj == approx(0.75 * 0.8 + 0.25 / 3)
+    assert p_raw == approx(0.75 * 0.8 + 0.25 / 3)
+    assert n == 10
+    assert an.blend(5, 5, 0, 0) is None
+
+
+def test_fees_and_cost():
+    assert an.polymarket_fee(0.80, 0.11) == approx(0.0176)     # 0.11 * 0.8 * 0.2
+    assert an.kalshi_fee(0.80) == approx(0.0112)               # 0.07 * 0.8 * 0.2
+    assert an.kalshi_fee(0.50, 2) == approx(0.035)             # 0.07 * 2 * 0.25
+    assert an.cost("polymarket", 0.80, 0.11) == approx(0.8176)
+    assert an.cost("kalshi", 0.80, 1) == approx(0.8112)
+
+
+def test_cheaper_and_edge():
+    assert an.cheaper({"polymarket": 0.8176, "kalshi": 0.8112}) == ["kalshi"]
+    assert an.cheaper({"a": 0.80, "b": 0.8005, "c": 0.81}) == ["a", "b"]   # 0.0005 < 0.001: tied
+    assert an.cheaper({"a": 0.80, "b": 0.801}) == ["a"]                    # gap = tolerance: not tied
+    assert an.cheaper({"a": None, "b": 0.7, "c": float("nan")}) == ["b"]   # one price = that one
+    assert an.cheaper({"a": None}) == []
+    assert an.edge(0.75, 0.8112) == approx(-0.0612)
+    assert an.edge(None, 0.5) is None and an.edge(0.5, None) is None

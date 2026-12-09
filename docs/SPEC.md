@@ -355,6 +355,12 @@ and gets a grey flag.
   is shown.
 - A match missing the needed field (e.g. corners) is dropped from that leg's window, never counted as
   0. The detail shows "n matches missing corners".
+- **Regulation score of a past extra-time match** (owner, step 4): the full-game and second-half score is
+  rebuilt from goal events with minute ≤ 90 (stoppage included, own goals credited to the benefiting team),
+  never taken from the after-extra-time score. Without goal events the match is dropped as missing
+  ("n matches missing regulation score"). Matches without extra time use the stored FT score.
+- **Half-lines only** (owner, step 4): totals, team totals, corners, team corners and spreads must have an
+  X.5 line; any other line goes to Skipped with "unsupported line (push possible)".
 
 ### 7.3 Probability and edge (as NBA, with soccer inputs)
 **Shrinkage** (as NBA). With $h$ hits in $n$ matches, prior mean $m = 0.80$ and prior weight
@@ -520,7 +526,7 @@ form pills.
 **Skipped tab:** markets not shown, grouped by reason (no stats match, opponent mirror unavailable,
 not a threshold market, obscure league below 90%/10 games, no ask, ambiguous name, stats source lacks
 corners/player stats for this league, history loading, settles including extra time; history can't price
-it), with counts.
+it, unsupported line (push possible), no past matches), with counts.
 
 ## 10. Combo checker (port of NBA v1.3 checker, Claude's call to include)
 - Tick legs on any table; ticks live in memory only (cleared on reload), keyed by canonical outcome
@@ -631,7 +637,7 @@ combo checker; repo name; leaving Statz out; including NO sides (6.4).
    `docs/DATA_SOURCES.md` whether FotMob's full-game corner count includes extra-time corners and whether
    they can be separated (an extra-time period or per-event corner times). If they can, revisit the
    knockout-tie Skipped rule in 7.2.
-4. `markets.py` hit functions and opponent mirrors, and `analytics.py` (hand-worked tests).
+4. `markets.py` hit functions and opponent mirrors, and `analytics.py` (hand-worked tests). (Done 2026-12-09.)
 5. Matching (venues ↔ venues ↔ stats), canonical outcome keys and dedupe, and Skipped reasons.
 6. `board.py` + `refresh.py` writing the JSON files; run locally end to end.
 7. `refresh.yml` + `gh-pages` deploy; first public deploy with snapshot prices (this is architecture A).
