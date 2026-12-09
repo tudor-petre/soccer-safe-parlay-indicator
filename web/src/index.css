@@ -1,1 +1,27 @@
 @import "tailwindcss";
+
+/* FotMob-style dark (SPEC 9): near-black page, charcoal cards, white / grey text, green for good. */
+@theme {
+  --color-page: #121314;
+  --color-card: #1d1e20;
+  --color-raised: #2a2b2e;
+  --color-line: #313236;
+  --color-ink: #f3f3f3;
+  --color-dim: #9b9da3;
+  --color-good: #27b66d;
+  --color-warn: #f0952f;
+  --color-bad: #e5484d;
+  --color-risky: #33271a;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-good);
+  outline-offset: 2px;
+}

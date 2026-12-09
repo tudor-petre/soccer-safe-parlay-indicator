@@ -80,4 +80,15 @@ NAME_DROP_TOKENS = {"fc", "cf", "sc", "afc", "ac", "as", "ss", "ssc", "fk", "sk"
 GRADE_WINDOW_HOURS = 72  # regrade each run until kickoff + 72 h, then the row is final and never touched again
 BOOTSTRAP_N = 2000  # cluster-bootstrap resamples (matches) for the yield CI
 CALIB_BIN = 0.05  # calibration table bin width on p_adj
-LOW_P = 0.2  # separate stats group: p_adj below this
+LOW_P = 0.2  # separate stats group: p_adj below this; the site tags these legs "longshot" and ranks them last (§9)
+
+# Site display (§9): team badge abbreviations, one site-wide map (board.abbreviations)
+ABBR_DROP_TOKENS = {"fc", "cf", "ac", "as", "ss", "ssc", "sc", "afc", "bv", "vfb", "rb", "tsg", "sk", "fk", "jk", "ca",
+                    "cr", "se"}  # plus numeric tokens (04, 1909, 1901)
+TEAM_ABBR = {  # overrides, keyed by the stripped name (folded, tokens above dropped), for names that read badly
+    "inter": "INT", "internazionale milano": "INT", "paris saint germain": "PSG", "bayer leverkusen": "LEV",
+    "bayern munchen": "BAY", "bayern munich": "BAY", "borussia dortmund": "BVB", "borussia monchengladbach": "BMG",
+    "stade rennais": "REN", "manchester city": "MCI", "manchester united": "MUN", "tottenham hotspur": "TOT",
+    "atletico madrid": "ATM", "real madrid": "RMA", "parma": "PRM", "olympique lyonnais": "LYO",
+    "olympique de marseille": "MAR", "aston villa": "AVL", "newcastle united": "NEW", "lille": "LIL", "west ham united": "WHU", "nottingham forest": "NFO",
+}

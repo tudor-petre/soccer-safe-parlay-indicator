@@ -19,10 +19,12 @@ import httpx
 from sspi import analytics as an
 from sspi import ledger
 from sspi.config import (
+    ABBR_DROP_TOKENS,
     ALIASES,
     EARLY_SKIP_HOURS,
     EUROPEAN_LEAGUE_IDS,
     LEAGUES,
+    LOW_P,
     MAJOR_LEAGUES,
     MODEL_VERSION,
     MAX_PRICE,
@@ -32,6 +34,7 @@ from sspi.config import (
     OBSCURE_MIN_HIT_RATE,
     SAFE_P_MIN,
     STATS_MIN_INTERVAL,
+    TEAM_ABBR,
 )
 from sspi.flags import flags, worst
 from sspi.markets import (
@@ -54,6 +57,7 @@ from sspi.matching import (
     Game,
     build_games,
     dedupe,
+    fold,
     load_aliases,
     load_leagues,
     match_player,
@@ -210,12 +214,58 @@ def _form(team: str, ms: list[Match]) -> dict:
     return out
 
 
-def _game(g: Game) -> dict:
+def _abbr_candidates(name: str) -> list[str]:
+    """Badge abbreviations to try, best first. The override (if any) is the only candidate."""
+    words = [w for w in re.sub(r"[\W_]+", " ", fold(name)).split() if not w.isdigit() and w not in ABBR_DROP_TOKENS]
+    words = words or [w for w in re.sub(r"[\W_]+", " ", fold(name)).split()] or ["x"]
+    if (o := TEAM_ABBR.get(" ".join(words))) is not None:
+        return [o]
+    w, joined = words[0], "".join(words)
+    out = [w[:3]]
+    if len(words) > 1:
+        out += [w[0] + words[1][:2], "".join(x[0] for x in words[:3]), w[0] + words[1][0] + words[1][-1]]
+    else:
+        out += [w[0] + "".join(c for c in w[1:] if c not in "aeiouy" + w[0])[:2], w[:2] + w[-1]]
+    out += [joined[0] + a + b for i, a in enumerate(joined[1:], 1) for b in joined[i + 1:]]
+    return list(dict.fromkeys(c.upper() for c in out if len(c) == 3))
+
+
+def abbreviations(teams: dict[str, str]) -> dict[str, str]:
+    """{team id: name} -> {team id: 3-letter badge abbreviation}, unique across the site (SPEC 9).
+
+    Stateless and independent of input order. In a clash the one team that reached the code with the fewest moves
+    keeps it (an override holder always does); if several tie, they all move to their next candidate. When nobody
+    in a clash can move, the lowest id keeps it and the rest get a digit. A team's abbreviation changes only when a colliding team appears on the board."""
+    cands = {t: _abbr_candidates(n) for t, n in teams.items()}
+    at = dict.fromkeys(teams, 0)
+    while True:
+        groups = defaultdict(list)
+        for t in sorted(at, key=lambda t: (len(t), t)):
+            groups[cands[t][at[t]]].append(t)
+        clashes = [g for g in groups.values() if len(g) > 1]
+        if not clashes:
+            return {t: cands[t][i] for t, i in at.items()}
+        moved = False
+        for g in clashes:
+            first = min(at[t] for t in g)
+            keep = [t for t in g if at[t] == first]
+            for t in g:
+                if (len(keep) > 1 or t != keep[0]) and at[t] + 1 < len(cands[t]):  # overrides have one candidate
+                    at[t] += 1
+                    moved = True
+        if not moved:
+            for g in clashes:
+                for k, t in enumerate(g[1:], 2):
+                    cands[t].append(cands[t][at[t]][:2] + str(k % 10))
+                    at[t] = len(cands[t]) - 1
+
+
+def _game(g: Game, abbr: dict[str, str]) -> dict:
     f = g.fixture
     league = LEAGUE_NAMES.get(f.league_id) or next((m.league_name for m in g.markets if m.league_name), None)
 
-    def team(i, name):  # shortcut: abbreviation = first 3 letters; replace with a short-name table if they clash
-        return {"id": i, "name": name, "abbr": "".join(c for c in name if c.isalnum())[:3].upper()}
+    def team(i, name):
+        return {"id": i, "name": name, "abbr": abbr[i]}
 
     return {"id": f.id, "league_id": f.league_id, "league": league, "kickoff": f.kickoff.isoformat(),
             "date": f.kickoff.astimezone(NY).date().isoformat(),
@@ -238,6 +288,8 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
     board_legs, board_games, matches, skipped = [], [], {}, []
     leagues_of = {t: primary_league(ms) for t, ms in hist.items()}
     cards = defaultdict(lambda: defaultdict(dict))  # league -> card label -> team name -> (h, n)
+    abbr = abbreviations({t: n for g in games if g.fixture and not g.skip
+                          for t, n in ((g.fixture.home_id, g.fixture.home), (g.fixture.away_id, g.fixture.away))})
     for g in games:
         if g.skip or g.fixture is None:
             item = _skip(g.skip or SKIP_NO_TEAM, g.markets, f"{len(g.markets)} markets")
@@ -316,7 +368,7 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                 card = labels(m.family, m.period, "Team", "Opponent", m.line)[side == "no"]
                 for t, r in ((team, s.team), (opp, s.opp)) if kind == "pooled" else ((team, s.team),):
                     cards[f.league_id][card].setdefault(names[t], (r.h, r.n))
-        game = _game(g)
+        game = _game(g, abbr)
         board_games.append(game)
         matches[f.id] = {"game": game,
                          "matches": [[_table_row(x, t) for x in hist.get(t, [])] for t in (f.home_id, f.away_id)],
@@ -361,7 +413,10 @@ def write(out: dict, d: Path = Path("site/data")) -> None:
     games = Counter(g["date"] for g in b["games"])
     dates = [{"date": day, "games": games[day], "legs": len(days[day])} for day in sorted(games)]
     dump(d / "board" / "index.json", {"generated_at": b["generated_at"], "model_version": MODEL_VERSION,
-                                      "sources": b["sources"],
+                                      "sources": b["sources"], "major_leagues": list(MAJOR_LEAGUES.values()),
+                                      # the browser's filters: defaults it may only tighten (SPEC 6.3, 9)
+                                      "thresholds": {"SAFE_P_MIN": SAFE_P_MIN, "MIN_HIT_RATE": MIN_HIT_RATE,
+                                                     "MIN_GAMES": MIN_GAMES, "MAX_PRICE": MAX_PRICE, "LOW_P": LOW_P},
                                       "dates": dates, "games": b["games"]})
     for day in sorted(games):
         dump(d / "board" / f"{day}.json", {"date": day, "generated_at": b["generated_at"], "legs": days[day]})

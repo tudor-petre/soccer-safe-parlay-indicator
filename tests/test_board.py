@@ -231,6 +231,8 @@ def test_write_creates_files_and_clears_stale_ones(tmp_path):
     assert index["games"][0]["home"] == {"id": HOME, "name": "Northfield", "abbr": "NOR"}
     assert index["dates"] == [{"date": "2026-12-12", "games": 2, "legs": 2}]   # both are Dec 12 in New York
     assert index["model_version"] == MODEL_VERSION
+    assert index["thresholds"]["SAFE_P_MIN"] == 0.75 and index["thresholds"]["LOW_P"] == 0.2
+    assert "47" in index["major_leagues"]
     day = json.loads((tmp_path / "board" / "2026-12-12.json").read_text())
     assert [leg["game"] for leg in day["legs"]] == ["5001", "5002"]
 
@@ -254,3 +256,39 @@ def test_fill_needed():
     assert not bd.fill_needed([NOW + timedelta(hours=36, minutes=1)], NOW, incomplete=False)
     assert bd.fill_needed([NOW + timedelta(days=5)], NOW, incomplete=True)   # first fill keeps going on quiet days
     assert not bd.fill_needed([], NOW, incomplete=False)
+
+
+def test_abbreviation_normalization_and_overrides():
+    """Accents, numeric tokens and club-form tokens are dropped before the rule or an override applies."""
+    assert bd._abbr_candidates("Bayer 04 Leverkusen") == ["LEV"]  # override on "bayer leverkusen"
+    assert bd._abbr_candidates("Stade Rennais FC 1901") == ["REN"]  # override on "stade rennais"
+    assert bd._abbr_candidates("FC Internazionale Milano") == ["INT"]
+    assert bd._abbr_candidates("Bayern München") == ["BAY"]
+    assert bd._abbr_candidates("VfB Stuttgart")[0] == "STU"
+    assert bd._abbr_candidates("Real Betis")[:2] == ["REA", "RBE"]  # first word, then first letter + next word
+
+
+def test_abbreviations_unique_and_readable():
+    teams = {"1": "Real Betis", "2": "Real Sociedad", "3": "Real Madrid", "4": "Manchester United",
+             "5": "Manchester City", "6": "Paris Saint-Germain FC", "7": "Paris FC", "8": "BV Borussia 09 Dortmund",
+             "9": "Borussia Mönchengladbach", "10": "Borac Banja Luka", "11": "Lille", "12": "Lillestrøm",
+             "13": "Union Berlin", "14": "Union St.Gilloise", "15": "Leeds United", "16": "Levante",
+             "17": "Bayer 04 Leverkusen", "18": "Monaco", "19": "Monza"}
+    got = bd.abbreviations(teams)
+    assert len(set(got.values())) == len(teams)
+    # the REA collision: all three Reals move to first letter + two of the next word (Real Madrid by override)
+    assert [got[i] for i in "123"] == ["RBE", "RSO", "RMA"]
+    assert [got[i] for i in ("4", "5", "6", "7", "8", "9", "10")] == ["MUN", "MCI", "PSG", "PAR", "BVB", "BMG", "BOR"]
+    assert [got[i] for i in ("11", "12", "13", "14")] == ["LIL", "LST", "UBE", "UST"]
+    # Leeds keeps its first choice: Levante, pushed off LEV by Leverkusen's override, moves on instead
+    assert [got[i] for i in ("15", "16", "17")] == ["LEE", "LVN", "LEV"]
+    assert [got[i] for i in ("18", "19")] == ["MNC", "MNZ"]
+
+
+def test_abbreviations_ignore_input_order_and_break_exact_ties_by_id():
+    teams = {"30": "Northfield", "4": "Northfield", "200": "Northern", "7": "Southport"}
+    got = bd.abbreviations(teams)
+    assert got == bd.abbreviations(dict(reversed(list(teams.items()))))
+    assert len(set(got.values())) == 4 and got["7"] == "SOU"
+    two_overrides = bd.abbreviations({"9": "Inter", "1": "FC Internazionale Milano"})
+    assert two_overrides == {"1": "INT", "9": "IN2"}  # nobody can move: lowest id keeps it

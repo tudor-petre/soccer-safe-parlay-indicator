@@ -603,7 +603,17 @@ disclaimer link.
 **Ranked leg table columns:** tick box, rank, leg (team badge or player, market and line), venue,
 best ask (live/snapshot), edge chip, hit rate chip ($h/n$; team and opponent for team legs),
 $p_{\text{adj}}$, streak, last 10 squares, flag icon, Risky tag. Must fit at 1440 px without
-horizontal scrolling. Row click → leg detail.
+horizontal scrolling. Row click → leg detail. *Step 8 (owner's fit rule): streak left the table (leg detail keeps it)
+and the team and opponent hit rates share one chip ("12/20 v 7/20"); no text below 12 px.*
+
+**Main page rules (step 8, owner):** filters only tighten the published thresholds (`index.json` `thresholds`),
+each clamped to and labelled with its bound; Safe = class safe, Risky adds class risky, `thin` and `over_price`
+are hidden with their count in a footer. Every edge-ranked view ranks cross-league legs (`different_leagues` flag)
+and longshots ($p_{\text{adj}}$ < `LOW_P`) below the rest, edges greyed with a reason; a Board banner explains when
+more than half the day's legs are cross-league. Featured = best safe leg with edge > 0 and no orange or red flag (so no `different_leagues`, no `big_edge`).
+Team badges: one site-wide abbreviation map (`board.abbreviations`: accents, numeric and club-form tokens dropped,
+`TEAM_ABBR` overrides, clashes moved to the next candidate) and team colours from `index.json`, else a hash hue
+(the away hue is turned when a game's two hues are within 30°).
 
 **Match page** (header: teams, kickoff, competition) with tabs:
 - **Legs:** ranked legs for the match.
@@ -754,7 +764,7 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
    Pages artifacts instead of `gh-pages`, every 20 min, early skip keeps filling incomplete histories; 8.2, 8.4.)
 7.5. Forward-test ledger (8.5): `MODEL_VERSION` + `docs/CHANGELOG-model.md`, record/freeze, grade, stats, orphan
    `ledger` branch pushed from `refresh.yml`. No UI. (Built 2026-12-09.)
-8. UI: main page and board table.
+8. UI: main page and board table. (Built 2026-12-09: table virtualized, 1440 px checked with Playwright.)
 9. UI: match page, leg detail, league page, Skipped tab.
 10. Live price layer (`pricing.ts` + shared vectors), Polymarket only (S3 passed, S4 failed).
 11. Combo checker.

@@ -8,3 +8,9 @@ export const DISCLAIMER =
 export function nyDate(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(at)
 }
+
+export const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+
+const NAME: Record<string, string> = { polymarket: 'Polymarket', kalshi: 'Kalshi', fotmob: 'FotMob' }
+export const venueName = (v: string) => NAME[v] ?? v
