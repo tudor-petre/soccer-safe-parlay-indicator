@@ -26,7 +26,7 @@ MIN_GAMES = 8  # §6.3 over >= 8 games
 
 # Windows
 TEAM_WINDOW = 20  # §7.1 team's last 20 competitive matches
-PLAYER_WINDOW = 20  # §7.1 player's last 20 starts
+PLAYER_WINDOW = 20  # §7.1 last 20 starts (Polymarket legs) / appearances (Kalshi legs)
 
 # Probability, cost and edge
 PRIOR_MEAN = 0.80  # §7.3 shrinkage prior mean m
@@ -44,7 +44,8 @@ HOME_AWAY_SPLIT = 0.20  # §7.5 grey: home/away split differs by > 20 points
 
 # Fetching and refresh
 GATEWAY_MIN_INTERVAL = 2.0  # §4.1/§8.2 seconds between Polymarket gateway calls
-STATS_MIN_INTERVAL = 1.0  # §5 at most 1 request/s to each stats source
+KALSHI_MIN_INTERVAL = 1.0  # §4.2 seconds between Kalshi calls (discovery ~87 pages)
+STATS_MIN_INTERVAL = 1.0  # §5 at most 1 request/s to FotMob
 DISCOVERY_DAYS = 7  # §8.2 discover games for the next 7 days (New York dates)
 EARLY_SKIP_HOURS = 36  # §8.2 skip steps 3–6 when no kickoff in the next 36 h
 REFRESH_MINUTES = 15  # §8.2 refresh schedule

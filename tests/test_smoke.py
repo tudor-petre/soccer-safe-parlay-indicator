@@ -5,7 +5,6 @@ MODULES = [
     "sspi.sources.polymarket",
     "sspi.sources.kalshi",
     "sspi.sources.fotmob",
-    "sspi.sources.sofascore",
     "sspi.matching",
     "sspi.markets",
     "sspi.analytics",

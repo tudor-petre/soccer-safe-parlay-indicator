@@ -4,13 +4,19 @@ Sibling of the NBA and NFL Safe Parlay Indicators (`safe-parlay-indicator`,
 `nfl-safe-parlay-indicator`). Unless this document changes it, a rule, formula or
 convention works exactly as in the NBA app (`docs/SPEC.md`, `CLAUDE.md`, `src/spi/analytics.py`).
 
-Facts are tagged **[verified 2026-12-08]** with how they were checked, or **[unverified]** when the
-spike (section 11) must confirm them. Decisions are marked **(owner)** when the owner made them and
+Facts are tagged **[verified <date>]** with how they were checked, or **[unverified]** when still to be
+confirmed (the spike, section 11, confirmed all the original ones; evidence in `docs/DATA_SOURCES.md`). Decisions are marked **(owner)** when the owner made them and
 **(Claude's call)** when they were filled in during design and are open to correction.
 
 Revision 2026-12-08 (review, all accepted by the owner): opponent-adjusted probability (7.3), price rule
 covers NO sides (3), cross-contract dedupe (6.4), Actions-cache keys (5, 8.2), single-commit
 `gh-pages` deploys (8.4), section reference fix (2).
+
+Revision 2026-12-09 (spike S1–S8, `docs/DATA_SOURCES.md`, accepted by the owner): NO price = venue NO ask
+(3, 6.4); Polymarket discovery via the soccer tag (4.1); Kalshi fees, discovery and player rules (4.2);
+FotMob public pages, no SofaScore (5); same-outcome rule for dedupe (6.4); player legs never merged
+across venues (6.4, 7.1); live prices Polymarket only (8.3); Kalshi corners and first-to-score legs
+Skipped in knockout ties (7.2).
 
 ---
 
@@ -25,7 +31,7 @@ What's different from the NBA/NFL apps:
 - **Hit rates, not perfect streaks.** Soccer runs break more often than NBA rebound lines, so a leg
   qualifies on its hit rate over a window. The streak is shown, but no streak is required (owner).
 - **Two venues as equals.** Polymarket US and Kalshi are both full venues: legs are ranked at the
-  cheaper all-in price. Kalshi is the only venue for some player props (shots, assists, saves).
+  cheaper all-in price. Kalshi is the only venue for some player props (assists, score or assist).
 - **Public.** A public GitHub repo and a public website that redeploys on every push (owner).
 - **Completely free** (owner): no paid API, no paid hosting.
 
@@ -53,7 +59,7 @@ What's different from the NBA/NFL apps:
 - A risky leg that looks like a safe one. Risky legs are always visibly tagged.
 - Made-up or stale numbers shown as current. Every price carries "live" or "as of HH:MM".
 - An obscure-league leg shown on a tiny sample (3 of 3 = 100%).
-- The site republishing FotMob/SofaScore's database (raw match data, lineups, stat tables) instead of
+- The site republishing FotMob's database (raw match data, lineups, stat tables) instead of
   conclusions (section 3).
 
 ## 3. Hard rules (go into the new repo's CLAUDE.md)
@@ -63,17 +69,23 @@ What's different from the NBA/NFL apps:
 - **Never fake data.** A failed source shows an error pill and its rows are left out or marked.
   No fallback to sample, cached-from-yesterday or made-up numbers on the live site.
   Tests use synthetic fixtures only.
-- **Price = best ask of the side being bought** (YES ask for a YES leg, NO ask for a NO leg; what it
-  costs to buy), never mid, last trade, or 1 − the other side's bid. Show the spread.
-- **One leg per outcome.** Equivalent contracts (e.g. "Under 2.5" and NO on "Over 2.5") are merged
-  into one leg priced at the cheapest all-in cost among them (section 6.4).
+- **Price = the venue's own best ask for the side being bought** (YES ask for a YES leg; for a NO leg the
+  venue's NO ask field: Polymarket US `marketSides[long=false].quote`, Kalshi `no_ask_dollars`). Never mid or
+  last trade. Both venues run one book per market, so the NO ask they publish equals 1 − YES bid; read it from
+  the venue, don't compute it. No YES bid (Polymarket NO quote absent, Kalshi `no_ask` = 1.00) = no real
+  NO ask = no NO leg. Show the spread.
+- **One leg per outcome.** Equivalent contracts (e.g. Polymarket "Under 2.5" and Kalshi NO on "Over 2.5")
+  are merged into one leg priced at the cheapest all-in cost among them when they settle on the same
+  outcome for that match, decided from the rules text plus the match format (e.g. a contract counting
+  extra time equals a regulation-only one in a match that can't go to extra time). Player markets are
+  never merged across venues (section 6.4).
 - **Exact matching across venues and to stats** (game, team, player, market, line). Names may be
   normalized (accents, "FC", "CF", punctuation, case) but never fuzzy-matched. Ambiguous = no match.
 - **All formulas live in the Python package**, with one exception: `web/src/pricing.ts` mirrors
   fee, cost, edge and "cheaper" for the live price layer, tested against shared vectors (section 7.4).
   Filters in the browser only hide/show published legs; they never compute probabilities.
 - **Publish conclusions, not source databases.** Published JSON holds legs, hit rates, hit/miss
-  squares and flags, not raw FotMob/SofaScore responses, lineups tables or stat dumps. Raw responses
+  squares and flags, not raw FotMob responses, lineups tables or stat dumps. Raw responses
   are never committed to the public repo.
 - **No crests, logos, player photos or third-party branding.** Teams are team-coloured badges with
   abbreviations; players are initials.
@@ -88,10 +100,16 @@ What's different from the NBA/NFL apps:
 - League game list: `GET https://gateway.polymarket.us/v2/leagues/{league}/events?limit=50`. It
   returns upcoming games with **winner markets only** [verified 2026-12-08 on `epl`, `ucl`].
   Full markets per game: `GET /v1/events/slug/{slug}` (slug like `epl-mnc-cfc-2026-12-12`,
-  `ucl-ast-psg-2026-12-08`; ET game date) [verified 2026-12-08].
-- Sports codes: `GET /v1/sports` lists 462 codes with no sport-type field. Confirmed soccer: `epl`,
-  `ucl`. Probable soccer: `lal`, `bun`, `sea`, `mls`, `lmx`, `intf`, `fwc` [unverified]. Discovery
-  must find soccer leagues reliably (spike S5).
+  `ucl-ast-psg-2026-12-08`; the slug date is usually the ET game date but not always, see Discovery)
+  [verified 2026-12-08].
+- **Discovery:** `GET /v2/tags/soccer/events?limit=100&offset=…`, paged until a page has < 100 events
+  (6 calls on 2026-12-09, every upcoming soccer game). Same event and market fields as the league list,
+  plus `primaryTag.slug` = league code. Keep events with `closed == false` and `startDate` in the
+  discovery window; take the game date from `startDate`, never from the slug (slug dates can be off by
+  days) [verified 2026-12-09, S5]. The soccer league codes are `/v2/sports` → `slug == "soccer"` (id 2,
+  tagId 12) → `leagues[]` (161 codes); `/v1/sports` has no sport type [verified 2026-12-09].
+- Coverage: only EPL, La Liga, Bundesliga, Serie A, Ligue 1 (`lg1`), UCL, UEL and UECL games carry full
+  market sets (58–94 markets); most other leagues list only the 3 winner markets [verified 2026-12-09].
 - Soccer market types seen [verified 2026-12-08, Man City–Chelsea 91 markets 4 days out; Aston
   Villa–PSG 124 markets on match day]:
   `soccer_team_full_time_winner`, `soccer_team_first_half_winner`, `soccer_team_second_half_winner`,
@@ -100,7 +118,8 @@ What's different from the NBA/NFL apps:
   `soccer_team_total_goals`, `soccer_team_total_goals_first_half`, `soccer_game_btts`,
   `soccer_game_first_half_btts`, `soccer_game_second_half_btts`, `soccer_game_total_corners`,
   `soccer_game_first_team_to_score` (+ first/second-half versions), `soccer_game_exact_score`,
-  `soccer_game_first_half_exact_score`, `soccer_player_goals`.
+  `soccer_game_first_half_exact_score`, `soccer_player_goals`, `soccer_game_to_advance` (cup ties;
+  includes extra time and penalties, not a threshold market → Skipped) [verified 2026-12-09].
 - **Player goal props appear on match day only:** lines 1+, 2+, 3+ (21/7/5 markets on Villa–PSG),
   created 08:00 UTC for a 20:00 UTC kickoff. None on a game 4 days out [verified 2026-12-08].
 - **Rules text (quote per market, parse `description`, show in the leg detail):**
@@ -110,19 +129,21 @@ What's different from the NBA/NFL apps:
     Postponed beyond 48 h → last fair market price [verified 2026-12-08].
   - Team goals and corners count "90 minutes plus stoppage time"; corners are "corners taken - not
     corners awarded" [verified 2026-12-08].
-- Price: market `bestAskQuote.value` = YES best ask; `bestBidQuote.value` = best bid (may be
-  absent). The Yes side's `price` is the bid, never used as a price (NFL spec) [verified for NFL
-  2026-12-05; soccer assumed same, confirm in S8].
-- Fee: θ·p·(1−p), θ = `feeCoefficient` (0.11 on NFL markets, the owner's Tier 1) [soccer value
-  unverified, S8].
+- Price: market `bestAskQuote.value` = YES best ask; `bestBidQuote.value` = YES best bid (either may be
+  absent). `marketSides[]` has two sides: `long: true` (Yes / Over / the minus-line team) and
+  `long: false` (No / Under / the plus-line team). NO ask = `marketSides[long=false].quote.value`
+  (= 1 − YES bid; absent when there is no YES bid). The sides' `price` fields are never used
+  [verified 2026-12-09 on 812 soccer markets, S8].
+- Fee: θ·p·(1−p), θ = `feeCoefficient` = **0.11 on every soccer market** [verified 2026-12-09, S8].
 - Rate limit: about one call per 2 s sustained, 429 with `Retry-After: 10` (measured 2026-12-05).
 
 ### 4.2 Kalshi (public API, no key)
-- `https://api.elections.kalshi.com/trade-api/v2/series?category=Sports` lists **1,621 soccer
-  series** [verified 2026-12-08], covering leagues down to the Bolivian Premier Division and the Faroe
-  Islands Cup, and match markets (winner, spreads, totals, team totals, BTTS, halves, corners, to
-  advance).
-- Player-prop series found [verified 2026-12-08 as series definitions; open markets unverified]:
+- `https://api.elections.kalshi.com/trade-api/v2/series?category=Sports` lists **1,619 series tagged
+  `Soccer`** [verified 2026-12-09], covering leagues down to the Bolivian Premier Division and the Faroe
+  Islands Cup, and match markets (winner, spreads, totals, team totals, BTTS, halves, corners, first
+  team to score, to advance).
+- Player-prop series found [verified 2026-12-08 as series definitions; markets list on match day only.
+  `KXUCLSHOT`, `KXUCLSOT`, `KXUCLSAVE` have never listed a market (2026-12-09)]:
 
   | League | Series |
   |---|---|
@@ -130,26 +151,44 @@ What's different from the NBA/NFL apps:
   | Premier League | `KXEPLGOAL`, `KXEPLFIRSTGOAL`, `KXEPLAST`, `KXEPLSOA` |
   | La Liga, Bundesliga, Serie A, Ligue 1 | `KXLALIGAGOAL`, `KXBUNDESLIGAGOAL`, `KXSERIEAGOAL`, `KXLIGUE1GOAL` |
 
-- Fee: 0.07·M·p·(1−p), M = the series fee multiplier (NBA app `kalshi_fee`) [soccer M unverified, S8].
-- Rules for "did not play / did not start", extra time and own goals on Kalshi player markets:
-  [unverified, S6]. Parse each market's rules and show them; never assume they match Polymarket's.
-- Efficient discovery of *open* soccer markets across 1,621 series: [unverified, S6].
-- First goalscorer, exact score and player-of-the-year style markets are not threshold markets:
-  they go to Skipped with the reason.
+- Fee: 0.07·M·p·(1−p), M = the series `fee_multiplier` = **1 on every soccer series** (`fee_type`
+  `quadratic`, 17 series `quadratic_with_maker_fees`; takers pay the same) [verified 2026-12-09, S8].
+- NO ask = `no_ask_dollars` (= 1 − `yes_bid_dollars`; 1.00 when there is no YES bid) [verified 2026-12-09].
+- Player-market rules (GOAL, AST, SOA series) [verified 2026-12-09 on settled markets, S6]: the whole game
+  counts, **extra time included**; a player who is active but never enters settles at fair price;
+  **substitute appearances count** ("once a player enters the game"); own goals are **not mentioned**.
+  FIRSTGOAL: own goals skipped; first goal before a sub enters → fair price. Parse each market's rules
+  and show them; never assume they match Polymarket's.
+- **Discovery of open soccer markets:** `GET /trade-api/v2/events?status=open&limit=200&with_nested_markets=true`
+  paged by `cursor`, keeping events whose `series_ticker` is a `Soccer`-tagged series: about 87 calls,
+  about 90 s, at 1 call/s (`KALSHI_MIN_INTERVAL`) [verified 2026-12-09, S6].
+- No double-chance and no separate "Under" markets: totals are "Over X.5" only, spreads are "X wins by
+  more than L" for each team [verified 2026-12-09].
+- First goalscorer, exact score, to advance and player-of-the-year style markets are not threshold
+  markets: they go to Skipped with the reason.
 - The owner accepts that publishing Kalshi data conflicts with Kalshi's member Developer Agreement and
   risks his Kalshi account (owner).
 
 ## 5. Stats source
 
-- **Primary: FotMob's unofficial API**, called directly by a thin client in
-  `src/sspi/sources/fotmob.py` (not the `fotmob-api` wrapper: 7 stars, docs unfinished). FotMob
-  shows per match: full-time and half-time score, goal events with minute, scorer and assister,
-  confirmed lineups with starters and substitution minutes, team and player stats incl. shots, shots
-  on target, corners, saves, xG [visible on fotmob.com 2026-12-08; API fields and endpoints
-  unverified, S1/S7].
-- **Fallback: SofaScore's unofficial API**, same interface (`sources/sofascore.py`), used only for
-  matches FotMob doesn't cover. Built only if the spike shows it's needed and reachable.
-- The owner accepts that both sites' terms forbid automated retrieval and redistribution (FotMob terms,
+- **Only source: FotMob's public pages.** `src/sspi/sources/fotmob.py` reads the server-rendered
+  `__NEXT_DATA__` JSON (`props.pageProps`) of the public pages; field paths are in
+  `docs/DATA_SOURCES.md` (S7) [verified 2026-12-09, locally and from a GitHub Actions runner, S1/S7]:
+  - League: `/leagues/{id}/overview/{slug}` → `fixtures.allMatches[]`.
+  - Team fixtures: `/teams/{id}/overview/{slug}` → `fallback["team-{id}"].fixtures.allFixtures` (current
+    season only; earlier seasons via `previousFixturesUrl`, one extra request per team).
+  - Match details: `/matches/{…}` (fixture `pageUrl`) → `general`, `header`, `content` (HT and FT score,
+    goal events with minute, scorer and `ownGoal`, lineups with starters and sub minutes, team stats incl.
+    corners, player stats incl. shots, shots on target, assists, saves).
+  - Pages are 0.6–1.9 MB each; the long-lived cache stores only the fields we use, never whole pages.
+- FotMob's JSON API (`/api/data/*`) needs a signed `x-mas` header; **the owner decided not to build it**
+  (2026-12-09). Never forge client signatures.
+- **Coverage varies by league** (`general.coverageLevel`): `xG` and `ratings` leagues (EPL, LaLiga,
+  Bolivian Primera) have everything above; `lower` leagues (Faroe Islands) have scores, HT, goals,
+  lineups and subs but **no corners and no player stats**.
+- **No SofaScore.** Its API answers 403 locally and from GitHub's runners (S2 failed, 2026-12-09).
+  Matches FotMob doesn't cover go to Skipped.
+- The owner accepts that FotMob's terms forbid automated retrieval and redistribution (FotMob terms,
   updated 2026-10-22, quoted in the brainstorm) (owner). Mitigations are design rules: publish
   conclusions only (section 3), fetch gently, cache finished matches.
 - **Fetching:**
@@ -163,7 +202,7 @@ What's different from the NBA/NFL apps:
     pipeline must then refetch gently (rate limit below) rather than fail.
   - Upcoming-match lineups: predicted and confirmed are kept apart; hit rates never use predicted
     lineups.
-  - At most 1 request per second to each stats source (Claude's call).
+  - At most 1 request per second to FotMob (`STATS_MIN_INTERVAL`, Claude's call).
 
 ## 6. Which legs show up
 
@@ -179,9 +218,10 @@ What's different from the NBA/NFL apps:
 ### 6.2 Everywhere
 - **A real ask must exist** on at least one venue. A wide spread is flagged
   (`WIDE_SPREAD = 0.05`, Claude's call), not hidden.
-- **Stats must exist.** A leg whose team/player can't be matched to the stats source, or whose
-  league the stats source doesn't cover, goes to **Skipped** with the reason (as NBA's Skipped tab).
-- **Max price** 0.95 on the cheapest contract's ask (as NBA, editable).
+- **Stats must exist.** A leg whose team/player can't be matched to the stats source, whose league the
+  stats source doesn't cover, or whose stat the league's coverage lacks (corners and player stats are
+  absent at FotMob `coverageLevel: lower`), goes to **Skipped** with the reason (as NBA's Skipped tab).
+- **Max price** 0.95 on the cheapest contract's ask (`MAX_PRICE`, as NBA, editable).
 
 ### 6.3 Safe vs risky (Claude's call on the numbers)
 - **Safe** (default board): $p_{\text{adj}} \ge 0.75$ (`SAFE_P_MIN`) and raw hit rate ≥ 0.80
@@ -197,19 +237,37 @@ What's different from the NBA/NFL apps:
 ### 6.4 Both sides of a market (Claude's call, accepted by the owner)
 A YES-only board misses many of soccer's safest legs: "Under 4.5 goals", "Chelsea won't win",
 "Not both teams to score" are the **NO** side of a listed market. v1 includes the NO side of every
-threshold market whose venue sells NO at its own ask (Kalshi `no_ask`; Polymarket US NO side
-[unverified, S8]). The hit definition is the inverse of 7.2, the price is the NO ask, and the leg is
+threshold market whose venue has a real NO ask (Kalshi `no_ask_dollars` < 1.00; Polymarket US
+`marketSides[long=false].quote` present) [verified 2026-12-09, S8]. The hit definition is the inverse
+of 7.2, the price is the NO ask, and the leg is
 labelled in plain words ("Under 4.5 goals", "Chelsea not to win"). Player props stay YES-only
 ("won't score" is not a parlay leg the owner asked for).
 
-**Dedupe (one leg per outcome).** Different contracts can pay on the same outcome, on one venue or
-across venues:
-- "Under 2.5" listed as its own market ≡ NO on "Over 2.5".
-- NO on "X to win" ≡ "X not to win" ≡ YES on "Draw or Y" (double chance), where listed.
-- A spread's NO side ≡ the other team's opposite-line spread YES (e.g. NO on "Chelsea −1.5" ≡
-  "Man City +1.5"), when periods and lines match exactly.
+**Dedupe (one leg per outcome).** Different contracts can pay on the same outcome. Neither venue lists
+an outcome twice (no separate "Under" markets, no double chance, Polymarket's opposite spread is the NO
+side of the same market) [verified 2026-12-09, S8], so dedupe is **across venues**:
+- Polymarket "Under 2.5" (NO side) ≡ Kalshi NO on "Over 2.5".
+- Polymarket "Man City +1.5" (NO side of "Chelsea −1.5") ≡ Kalshi NO on "Chelsea wins by more than 1.5".
+- NO on "X to win" ≡ "X not to win" on either venue.
 
-Each outcome gets a canonical key `(game, period, outcome type, team or none, line, direction)`.
+**Same outcome for this match.** Contracts merge only when they settle on the same outcome for that
+match, decided from each venue's rules text (settlement period) plus the match format (whether it can go
+to extra time, as defined in 7.2) [rules verified 2026-12-09, S8b]:
+- Always the same (merge): full-game winner/tie, totals, spreads, BTTS and team totals (90 min +
+  stoppage, no extra time, on both venues, cups included); first- and second-half winner, totals,
+  spreads and BTTS.
+- Same only in a match that can't go to extra time (merge there): total corners and first team to
+  score (Kalshi's rules count extra time, Polymarket's 90 min + stoppage). In a match that can go to
+  extra time they differ; the Kalshi leg goes to Skipped (7.2) and the Polymarket leg stays on its own.
+- Never the same: player markets (see below).
+- A contract family not in this list is treated as different until its rules are checked.
+
+**Player markets are never equivalent across venues.** A Polymarket player-goal market (settles only if
+the player starts) and a Kalshi player market (any appearance counts) on the same player and line are
+separate legs with separate hit rates (7.1) and are never merged by this dedupe.
+
+Each outcome gets a canonical key `(game, period, outcome type, team or none, line, direction)`; when
+contracts don't settle the same for that match (player markets always), the key also includes the venue.
 All contracts with the same key become one leg; its price is the **cheapest all-in cost** among them
 (7.3 `cheaper()` extended to n contracts), and the leg detail lists every equivalent contract with
 its venue, side and ask. Equivalence is decided only from parsed market type, period, team and
@@ -219,11 +277,14 @@ and gets a grey flag.
 ## 7. Metrics
 
 ### 7.1 Window (Claude's call)
-- **Team legs:** the team's last **20** competitive matches, all competitions mixed (the owner agreed to
+- **Team legs:** the team's last **20** (`TEAM_WINDOW`) competitive matches, all competitions mixed (the owner agreed to
   the mixed default), across seasons. The leg detail shows the split by competition and home/away.
-- **Player legs:** the player's last **20 starts** for his current club. Only starts count, because a
-  Polymarket player-goal market refunds at last fair price when the player doesn't start. For a Kalshi
-  market whose rules count substitute appearances, the window becomes appearances (S6 decides).
+- **Player legs, Polymarket:** the player's last **20 starts** (`PLAYER_WINDOW`) for his current club. Only starts count,
+  because a Polymarket player-goal market refunds at last fair price when the player doesn't start.
+- **Player legs, Kalshi:** the player's last **20 appearances** (`PLAYER_WINDOW`; starts and sub appearances) for his
+  current club, because every Kalshi player series counts sub appearances [verified 2026-12-09, S6].
+  A Polymarket and a Kalshi leg on the same player and line are different legs with different windows
+  and hit rates; they are never merged (6.4).
 - `window_n` = matches in the window. `window_n < 20` is normal early in a season or for a new player.
 
 ### 7.2 Hit definitions per market (regulation = 90 min + stoppage)
@@ -238,9 +299,10 @@ and gets a grey flag.
 | "Will it be a draw / tied" | level at end of that period | both teams, pooled | — (pooled) |
 | Spread "X cover $L$" | X's margin $+ L > 0$ in that period | that team | opponent's margin $- L < 0$ |
 | First team to score (full / halves) | X scored the first goal of that period | that team | opponent **conceded** the first goal |
+| First team to score: no goal (full / halves) | no goal in that period | both teams, pooled | — (pooled) |
 | Total corners over $X.5$ | regulation corners taken ≥ $X+1$ | both teams, pooled | — (pooled) |
 | Player goals $N$+ (Polymarket) | goals in that start ≥ $N$, **extra time included**, own goals excluded | that player's starts | — |
-| Player assists / shots / SOT / saves / score-or-assist (Kalshi) | stat in that match ≥ line, per the market's rules | that player (S6) | — |
+| Player goals / assists / score-or-assist (Kalshi) | stat in that appearance ≥ line, extra time included | that player's appearances | — |
 
 - **Pooled** (Claude's call): the home team's last 20 and the away team's last 20 combined, a match
   between the two counted once. Both teams' separate hit rates are shown side by side (FotMob-style
@@ -248,7 +310,16 @@ and gets a grey flag.
 - **Opponent mirror:** the same event seen from the opponent's matches (e.g. "Chelsea concede 1+ in
   15/20"). For "that team" legs it is **part of $p$** (7.3), not display-only.
 - NO-side legs (6.4) invert both the team's hit definition and the opponent mirror.
-- Knockout matches: regulation score only. Extra time never counts for team markets.
+- Team markets use the regulation score, in league and knockout matches alike (all team-market rules
+  on both venues say 90 min + stoppage), with one exception:
+- **Kalshi total corners and first team to score in a match that can go to extra time** (a knockout tie:
+  a single-leg cup tie or a second leg; any game with a "to advance" market on either venue counts as
+  one, and a game whose format can't be determined is treated as one) go to **Skipped** with the
+  reason "settles including extra time; stats can't separate it". In league matches they use the
+  regulation definitions above. Revisit if FotMob can separate extra-time corners (15, step 3).
+- Kalshi player-goal rules don't say whether own goals count. Hit rates count only goals whose FotMob
+  event has `ownGoal` not true, and the leg gets a grey flag "own-goal rule not stated"; the rules text
+  is shown.
 - A match missing the needed field (e.g. corners) is dropped from that leg's window, never counted as
   0. The detail shows "n matches missing corners".
 
@@ -303,9 +374,10 @@ One flag icon per leg, coloured by its most serious flag (as NBA):
 - **Red:** player not in the confirmed XI, or listed injured or suspended.
 - **Orange:** lineups not confirmed yet (player legs), or the team's and opponent's raw rates
   disagree by > 30 points (`OPP_DISAGREE = 0.30`, Claude's call): the blend is hiding a conflict.
-- **Yellow:** fixture congestion (team played ≤ 3 days ago), wide spread, or small sample (n < 10).
-- **Grey:** home/away split differs by > 20 points, an equivalence that couldn't be decided (6.4),
-  or a flag that couldn't be computed.
+- **Yellow:** fixture congestion (team played ≤ 3 days ago, `CONGESTION_DAYS`), wide spread
+  (`WIDE_SPREAD`), or small sample (n < 10, `SMALL_SAMPLE`).
+- **Grey:** home/away split differs by > 20 points (`HOME_AWAY_SPLIT`), an equivalence that couldn't be decided (6.4),
+  Kalshi own-goal rule not stated (7.2), or a flag that couldn't be computed.
 
 ## 8. Architecture: B with fallback A (owner)
 
@@ -341,12 +413,17 @@ GitHub repo (public)
 ### 8.3 Live price layer (B)
 - On page open, every leg shows its snapshot price stamped "as of HH:MM".
 - The browser then refreshes prices **for the games in view**: one Polymarket event call per game
-  (≥ 2 s apart) and Kalshi market calls by event, then recomputes cost, edge and cheaper with
+  (≥ 2 s apart), then recomputes cost, edge and cheaper with
   `pricing.ts` across each leg's equivalent contracts. Updated legs show "live". Progress shown per
   game, as NFL's progressive load.
 - Ranking re-sorts after live prices land; $p_{\text{adj}}$ never changes in the browser.
-- **Fallback A:** if a venue refuses browser requests (CORS) or errors, that venue's pill shows
-  "snapshot" and its legs keep snapshot prices. The site works without the live layer.
+- **Live prices are Polymarket only.** The gateway allows any origin (`Access-Control-Allow-Origin: *`);
+  Kalshi allow-lists origins (`kalshi.com`, some localhost ports) and answers 403 to a GitHub Pages
+  origin [verified 2026-12-09, S3/S4]. Kalshi legs always keep snapshot prices and its pill says
+  "snapshot (CORS)" by design. Don't test the Kalshi path on localhost:3000 or :8080: those origins are
+  allowed and hide the production failure.
+- **Fallback A:** if Polymarket refuses or errors, its pill shows "snapshot" and its legs keep snapshot
+  prices. The site works without the live layer.
 
 ### 8.4 Deployment, and if the stats source blocks GitHub's servers
 - Both paths publish to a **`gh-pages` branch as a single orphan commit, force-pushed each deploy**,
@@ -408,7 +485,9 @@ explained in plain words with their numbers, the market's rules text.
 form pills.
 
 **Skipped tab:** markets not shown, grouped by reason (no stats match, opponent mirror unavailable,
-not a threshold market, obscure league below 90%/10 games, no ask, ambiguous name), with counts.
+not a threshold market, obscure league below 90%/10 games, no ask, ambiguous name, stats source lacks
+corners/player stats for this league, settles including extra time; stats can't separate it), with
+counts.
 
 ## 10. Combo checker (port of NBA v1.3 checker, Claude's call to include)
 - Tick legs on any table; ticks live in memory only (cleared on reload), keyed by canonical outcome
@@ -437,6 +516,11 @@ pass/fail and evidence in `docs/DATA_SOURCES.md`.
 
 If S1 and S2 both fail from GitHub's servers, the site still ships via 8.4.
 
+**Results (2026-12-09, `docs/DATA_SOURCES.md`):** S1 pass (FotMob public pages from a runner), S2 fail
+(SofaScore 403, not built), S3 pass, S4 fail (Kalshi CORS, snapshot only), S5 pass (soccer tag
+discovery), S6 pass (rules from settled markets; open props list on match day), S7 pass via public pages
+(coverage varies), S8 pass (θ 0.11, M 1, NO ask fields, settlement periods).
+
 ## 12. Repo and stack
 - New public repo `soccer-safe-parlay-indicator` (Claude's call on the name), package `sspi`.
 - Python 3.12 with `uv`, `httpx`, `pydantic`, `pytest`; Node 22, React, Vite, TypeScript, Tailwind,
@@ -447,7 +531,6 @@ If S1 and S2 both fail from GitHub's servers, the site still ships via 8.4.
     sources/polymarket.py   discovery + event markets -> Market
     sources/kalshi.py       discovery + markets -> Market
     sources/fotmob.py       team fixtures, match details -> Match, PlayerMatch (cached)
-    sources/sofascore.py    fallback, same interface (only if S2 says build it)
     matching.py             venue <-> venue, venue <-> stats teams/players (exact, normalized),
                             canonical outcome keys and dedupe (6.4)
     markets.py              market type -> hit function and opponent mirror (table 7.2)
@@ -473,7 +556,7 @@ If S1 and S2 both fail from GitHub's servers, the site still ships via 8.4.
 - **A. Scheduled snapshot + static site.** Simplest, fully free; prices up to ~15–30 min old, which
   hurts player props around lineup announcements. Kept as the automatic fallback.
 - **B. Snapshot for stats + live prices in the browser.** Chosen (owner): live asks on page load
-  without a server; depends on CORS (S3, S4); one small formula file in TypeScript.
+  without a server; one small formula file in TypeScript. Polymarket only: Kalshi blocks CORS (S4).
 - **C. Free always-on server (FastAPI on a free host).** Rejected: cold starts, changing free-tier
   terms, more moving parts, same scraping-block risk.
 - **Probability model:** team-only history (as NBA) rejected for team legs because of adverse
@@ -485,14 +568,19 @@ If S1 and S2 both fail from GitHub's servers, the site still ships via 8.4.
 
 ## 14. Decisions
 **Owner's:** safe legs first with a Risky toggle; hit rates instead of required streaks; completely
-free; public repo and public website that redeploys on push; FotMob (and SofaScore fallback) despite
-their terms; Kalshi as a full venue despite its member agreement; every league where viable props
+free; public repo and public website that redeploys on push; FotMob despite its terms (the SofaScore
+fallback was dropped after S2); Kalshi as a full venue despite its member agreement; every league where viable props
 exist; major leagues show all filtered legs, obscure leagues need ≥ 90% (≥ 10 games); the major
 league list in 6.1; architecture B with fallback A; FotMob-style design without crests or photos;
 mixed competitions for hit rates; accepted the 2026-12-08 review (opponent-adjusted $p$, NO-side
-price rule, dedupe, cache keys, single-commit `gh-pages`).
+price rule, dedupe, cache keys, single-commit `gh-pages`). After the spike (2026-12-09): FotMob public
+pages only, never a forged API signature; SofaScore dropped (S2 failed); NO price = the venue's NO ask
+field; Polymarket and Kalshi player markets are never merged; cross-venue dedupe only where contracts
+settle on the same outcome for that match (rules text plus match format, so corners and first-to-score
+merge in matches that can't go to extra time); Polymarket discovery via the soccer tag; Kalshi corners and first-to-score legs in
+knockout ties go to Skipped.
 
-**Claude's calls (check these):** 20-match / 20-start window; pooled two-team samples for match
+**Claude's calls (check these):** 20-match / 20-start (Polymarket) / 20-appearance (Kalshi) windows; pooled two-team samples for match
 markets; `SAFE_P_MIN` 0.75, `MIN_HIT_RATE` 0.80, `MIN_GAMES` 8; `WIDE_SPREAD` 0.05; flags in 7.5 and
 their thresholds incl. `OPP_DISAGREE` 0.30; `OPP_WEIGHT` 0.5; extending the opponent mirror from
 team-goal legs to winner, spread and first-to-score legs; Skipping team legs with no opponent
@@ -501,15 +589,18 @@ combo checker; repo name; leaving Statz out; including NO sides (6.4).
 
 ## 15. Suggested build order (for the step-by-step guide)
 0. Repo, `CLAUDE.md` (section 3 + stack), `docs/SPEC.md` (this file), uv + web scaffolding.
-1. Spike S1–S8 → `docs/DATA_SOURCES.md`. Revise this doc where facts differ.
+1. Spike S1–S8 → `docs/DATA_SOURCES.md`. Revise this doc where facts differ. (Done 2026-12-09.)
 2. Venue clients and discovery (Polymarket, Kalshi) with synthetic fixtures.
-3. FotMob client, cache, models.
+3. FotMob client, cache, models. Check: for one past match that went to extra time, record in
+   `docs/DATA_SOURCES.md` whether FotMob's full-game corner count includes extra-time corners and whether
+   they can be separated (an extra-time period or per-event corner times). If they can, revisit the
+   knockout-tie Skipped rule in 7.2.
 4. `markets.py` hit functions and opponent mirrors, and `analytics.py` (hand-worked tests).
 5. Matching (venues ↔ venues ↔ stats), canonical outcome keys and dedupe, and Skipped reasons.
 6. `board.py` + `refresh.py` writing the JSON files; run locally end to end.
 7. `refresh.yml` + `gh-pages` deploy; first public deploy with snapshot prices (this is architecture A).
 8. UI: main page and board table.
 9. UI: match page, leg detail, league page, Skipped tab.
-10. Live price layer (`pricing.ts` + shared vectors), if S3/S4 passed.
+10. Live price layer (`pricing.ts` + shared vectors), Polymarket only (S3 passed, S4 failed).
 11. Combo checker.
 12. Audit against this doc; screenshot check at 1440 px.

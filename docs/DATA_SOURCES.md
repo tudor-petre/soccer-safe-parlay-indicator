@@ -8,8 +8,8 @@ to the same host; `Retry-After` honoured (no 429 seen).
 
 | # | Result | One line |
 |---|---|---|
-| S1 | pending (Phase B) | FotMob from a GitHub Actions runner |
-| S2 | **FAIL locally**; runner pending | SofaScore API answers 403 to a plain HTTP client |
+| S1 | **PASS** | FotMob public pages 200 from a GitHub Actions runner (API unsigned 401, as locally) |
+| S2 | **FAIL** | SofaScore API 403 locally and from the runner: fallback source not built |
 | S3 | **PASS** | Polymarket US gateway: `Access-Control-Allow-Origin: *`, browser fetch OK |
 | S4 | **FAIL** for a public site | Kalshi allow-lists origins: localhost:3000/8080 OK, `*.github.io` 403 |
 | S5 | **PASS** | `/v2/tags/soccer/events` (6 paged calls) returns every upcoming soccer game; `/v2/sports` lists the 161 codes |
@@ -223,10 +223,22 @@ Consequence for hit functions (7.2): Kalshi corners and first-to-score in a knoc
 time count ET events. FotMob has `FirstHalf`/`SecondHalf` periods but no ET period in `stats.Periods`;
 not checked on an ET match.
 
-## S1/S2 — From a GitHub Actions runner (Phase B, pending)
+## S1/S2 — From a GitHub Actions runner
 
-- Script: `scripts/spike/runner_probe.py`, workflow `.github/workflows/spike.yml` (`workflow_dispatch`
-  only). Logs status, size, top-level keys and `server`/`cf-*` headers; saves nothing.
-- Local baseline (2026-12-08): FotMob league/team/match pages 200 with `__NEXT_DATA__`; FotMob
-  `/api/data/*` unsigned 401; SofaScore `https://api.sofascore.com/api/v1/team/17/events/last/0` → **403**
-  `{"error":{"code":403,"reason":"Forbidden"}}`, `server: Varnish` (same on `www.sofascore.com/api/v1/...`).
+Run 2026-12-09 00:27 UTC, `ubuntu-latest`, workflow `spike.yml` (`workflow_dispatch`, run 48196192635),
+script `scripts/spike/runner_probe.py`. Same headers as locally. The log shows status, size and key names only.
+The workflow was deleted afterwards.
+
+| Request | Runner | Local (2026-12-08) |
+|---|---|---|
+| `GET https://www.fotmob.com/leagues/47/overview/premier-league` | 200, 1,192,639 B, `__NEXT_DATA__` with `fixtures, table, details, …` | 200, same size |
+| `GET https://www.fotmob.com/teams/8586/overview/tottenham-hotspur` | 200, 1,534,396 B, `pageProps {appFallback, fallback}` | 200, same |
+| `GET https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r` | 200, 1,126,794 B, `general, header, content, …` | 200, same |
+| `GET https://www.fotmob.com/api/data/teams?id=8586` (unsigned) | 401, 0 B | 401 |
+| `GET https://www.fotmob.com/api/data/matchDetails?matchId=5795554` (unsigned) | 401, 0 B | 401 |
+| `GET https://api.sofascore.com/api/v1/team/17/events/last/0` | **403**, 48 B, `{error}`, `server: Varnish` | 403 |
+
+- **S1 PASS:** the scheduled pipeline can fetch FotMob from GitHub's servers (SPEC 8.2). No Turnstile
+  challenge on page requests at 1 req/s for 3 pages. Not tested: sustained volume (hundreds of pages per run).
+- **S2 FAIL:** SofaScore refuses plain HTTP clients from both places. `sources/sofascore.py` is not built
+  (SPEC 5, 12). Matches FotMob doesn't cover go to Skipped.
