@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from sspi.sources._http import Throttle
+from sspi.sources._http import Blocked, Throttle
 
 
 class FakeTime:
@@ -52,6 +52,31 @@ def test_bounded_retries_then_raise():
     with pytest.raises(httpx.HTTPError):
         throttle(h, ft).get_json("/a")
     assert n["i"] == 3
+
+
+@pytest.mark.parametrize("resp", [httpx.Response(403), httpx.Response(429)])
+def test_blocking_throttle_raises_blocked_without_retry(resp):
+    ft, n = FakeTime(), {"i": 0}
+
+    def h(r):
+        n["i"] += 1
+        return resp
+
+    c = httpx.Client(transport=httpx.MockTransport(h), base_url="https://x.test")
+    with pytest.raises(Blocked):
+        Throttle(c, 1.0, sleep=ft.sleep, clock=ft.clock, blocking=True).get("/a")
+    assert n["i"] == 1
+
+
+def test_blocking_throttle_still_honours_retry_after():
+    ft, n = FakeTime(), {"i": 0}
+
+    def h(r):
+        n["i"] += 1
+        return httpx.Response(429, headers={"Retry-After": "5"}) if n["i"] == 1 else httpx.Response(200, text="ok")
+
+    c = httpx.Client(transport=httpx.MockTransport(h), base_url="https://x.test")
+    assert Throttle(c, 1.0, sleep=ft.sleep, clock=ft.clock, blocking=True).get("/a").text == "ok"
 
 
 def test_client_error_is_not_retried():

@@ -18,6 +18,13 @@ FotMob public pages, no SofaScore (5); same-outcome rule for dedupe (6.4); playe
 across venues (6.4, 7.1); live prices Polymarket only (8.3); Kalshi corners and first-to-score legs
 Skipped in knockout ties (7.2).
 
+Revision 2026-12-09 (step 3, `docs/DATA_SOURCES.md` "Step 3 findings"): FotMob history is the current season
+plus cached older records (earlier-season list needs signing) (5, 7.1); match pages by `/match/{id}`; per-run
+page budget, priority, freshness and block handling (5); FotMob separates extra-time corners and goals, but
+history can't price the extra chance extra time gives a future tie: in matches that can go to extra time, Kalshi
+corners / first-to-score sides that extra time can only help are computed incl. extra time, the sides it can
+hurt are Skipped (6.4, 7.2, 9).
+
 ---
 
 ## 1. Intent
@@ -176,10 +183,12 @@ What's different from the NBA/NFL apps:
   `docs/DATA_SOURCES.md` (S7) [verified 2026-12-09, locally and from a GitHub Actions runner, S1/S7]:
   - League: `/leagues/{id}/overview/{slug}` → `fixtures.allMatches[]`.
   - Team fixtures: `/teams/{id}/overview/{slug}` → `fallback["team-{id}"].fixtures.allFixtures` (current
-    season only; earlier seasons via `previousFixturesUrl`, one extra request per team).
-  - Match details: `/matches/{…}` (fixture `pageUrl`) → `general`, `header`, `content` (HT and FT score,
-    goal events with minute, scorer and `ownGoal`, lineups with starters and sub minutes, team stats incl.
-    corners, player stats incl. shots, shots on target, assists, saves).
+    season only, all competitions, FT score only). The earlier-seasons link `previousFixturesUrl` answers 400
+    without a signature, so it is not used (owner, 2026-12-09).
+  - Match details: `/match/{id}` (not the fixture `pageUrl`, which can render another game between the same
+    teams) → `general`, `header`, `content` (HT and FT score, goal events with minute, scorer and `ownGoal`,
+    lineups with starters and subs, team stats incl. corners per half and per extra-time half, player stats
+    incl. shots, shots on target, assists, saves).
   - Pages are 0.6–1.9 MB each; the long-lived cache stores only the fields we use, never whole pages.
 - FotMob's JSON API (`/api/data/*`) needs a signed `x-mas` header; **the owner decided not to build it**
   (2026-12-09). Never forge client signatures.
@@ -191,8 +200,21 @@ What's different from the NBA/NFL apps:
 - The owner accepts that FotMob's terms forbid automated retrieval and redistribution (FotMob terms,
   updated 2026-10-22, quoted in the brainstorm) (owner). Mitigations are design rules: publish
   conclusions only (section 3), fetch gently, cache finished matches.
-- **Fetching:**
-  - Each team's recent competitive matches (friendlies excluded) across competitions and seasons.
+- **Fetching** (`sources/fotmob.py`):
+  - Each team's recent competitive matches (friendlies excluded): its current-season list, then cached
+    records older than that list (7.1).
+  - **Per-run page budget** `FOTMOB_RUN_BUDGET` (about 10 min of fetching; a page takes ~2.5 s), spent on
+    major-league games first, then soonest kickoff. The first fill (~990 games) takes many runs; a team whose
+    window isn't complete yet is marked incomplete and its legs go to Skipped ("history loading"), never a hit
+    rate from a partial window. Complete = the team's list is fresh and every listed match in the window is on
+    hand (a short window is complete when nothing more is reachable).
+  - A team list is refetched when a listed match should have ended since it was fetched, or when it is older
+    than 24 h and the team has an upcoming game (rescheduled or added matches).
+  - A match record fetched more than 48 h after kickoff is final; a newer one is used as is and refetched
+    with budget left over after incomplete teams, oldest fetch first.
+  - **Blocks:** a 403, a 429 without `Retry-After`, or a page without `__NEXT_DATA__` (challenge page) stops all
+    FotMob fetching for the rest of the run at once, keeps what was fetched, and reports `blocked: <reason>`
+    (FotMob pill ✗). Never retried within the run.
   - One match-detail call per finished match, kept in a **long-lived cache** (a finished match
     doesn't change after ~48 h). The cache lives in GitHub's Actions cache (private to the repo, not
     published). Actions-cache behaviour the code must respect: an entry not read for 7 days is
@@ -258,7 +280,7 @@ to extra time, as defined in 7.2) [rules verified 2026-12-09, S8b]:
   spreads and BTTS.
 - Same only in a match that can't go to extra time (merge there): total corners and first team to
   score (Kalshi's rules count extra time, Polymarket's 90 min + stoppage). In a match that can go to
-  extra time they differ; the Kalshi leg goes to Skipped (7.2) and the Polymarket leg stays on its own.
+  extra time they differ and stay separate legs, each with its own hit definition (7.2).
 - Never the same: player markets (see below).
 - A contract family not in this list is treated as different until its rules are checked.
 
@@ -278,7 +300,10 @@ and gets a grey flag.
 
 ### 7.1 Window (Claude's call)
 - **Team legs:** the team's last **20** (`TEAM_WINDOW`) competitive matches, all competitions mixed (the owner agreed to
-  the mixed default), across seasons. The leg detail shows the split by competition and home/away.
+  the mixed default): the current season first, topped up from cached records of earlier seasons. FotMob's
+  earlier-season list can't be fetched (5), so **after a season change the window may be short until the cache
+  holds older matches**; a team is then judged on the shorter window (`MIN_GAMES` and the obscure-league
+  minimum still apply). The leg detail shows the split by competition and home/away.
 - **Player legs, Polymarket:** the player's last **20 starts** (`PLAYER_WINDOW`) for his current club. Only starts count,
   because a Polymarket player-goal market refunds at last fair price when the player doesn't start.
 - **Player legs, Kalshi:** the player's last **20 appearances** (`PLAYER_WINDOW`; starts and sub appearances) for his
@@ -300,7 +325,7 @@ and gets a grey flag.
 | Spread "X cover $L$" | X's margin $+ L > 0$ in that period | that team | opponent's margin $- L < 0$ |
 | First team to score (full / halves) | X scored the first goal of that period | that team | opponent **conceded** the first goal |
 | First team to score: no goal (full / halves) | no goal in that period | both teams, pooled | — (pooled) |
-| Total corners over $X.5$ | regulation corners taken ≥ $X+1$ | both teams, pooled | — (pooled) |
+| Total corners over $X.5$ | regulation corners taken ≥ $X+1$ (Kalshi in a match that can go to extra time: see the 7.2 note) | both teams, pooled | — (pooled) |
 | Player goals $N$+ (Polymarket) | goals in that start ≥ $N$, **extra time included**, own goals excluded | that player's starts | — |
 | Player goals / assists / score-or-assist (Kalshi) | stat in that appearance ≥ line, extra time included | that player's appearances | — |
 
@@ -312,11 +337,19 @@ and gets a grey flag.
 - NO-side legs (6.4) invert both the team's hit definition and the opponent mirror.
 - Team markets use the regulation score, in league and knockout matches alike (all team-market rules
   on both venues say 90 min + stoppage), with one exception:
-- **Kalshi total corners and first team to score in a match that can go to extra time** (a knockout tie:
-  a single-leg cup tie or a second leg; any game with a "to advance" market on either venue counts as
-  one, and a game whose format can't be determined is treated as one) go to **Skipped** with the
-  reason "settles including extra time; stats can't separate it". In league matches they use the
-  regulation definitions above. Revisit if FotMob can separate extra-time corners (15, step 3).
+- **Kalshi total corners, team corners, first team to score and no goal** settle on the whole game
+  including extra time. FotMob separates extra time in past matches [verified 2026-12-09, step 3]: corners
+  `All` includes the extra-time halves, regulation = `FirstHalf + SecondHalf`; goals with minute > 90 are
+  extra time. But a window is mostly league matches, so history can't capture the extra chance extra time
+  gives a **future** knockout tie. So, in a match that can go to extra time (a single-leg cup tie or a second
+  leg; any game with a "to advance" market on either venue, or whose format can't be determined):
+  - sides extra time can only help (corners over, team corners over, first-to-score YES, no-goal NO) are
+    computed with the extra-time-inclusive hit definition (whole-game corners; first goal and "a goal" over all
+    goal events);
+  - sides extra time can hurt (corners under, team corners under, first-to-score NO, no-goal YES) go to
+    **Skipped** with "settles including extra time; history can't price it".
+  In matches that can't go to extra time they use the regulation definitions above. Polymarket legs always use
+  regulation (their rules say 90 min + stoppage). The two venues' legs stay separate in such matches (6.4).
 - Kalshi player-goal rules don't say whether own goals count. Hit rates count only goals whose FotMob
   event has `ownGoal` not true, and the leg gets a grey flag "own-goal rule not stated"; the rules text
   is shown.
@@ -486,8 +519,8 @@ form pills.
 
 **Skipped tab:** markets not shown, grouped by reason (no stats match, opponent mirror unavailable,
 not a threshold market, obscure league below 90%/10 games, no ask, ambiguous name, stats source lacks
-corners/player stats for this league, settles including extra time; stats can't separate it), with
-counts.
+corners/player stats for this league, history loading, settles including extra time; history can't price
+it), with counts.
 
 ## 10. Combo checker (port of NBA v1.3 checker, Claude's call to include)
 - Tick legs on any table; ticks live in memory only (cleared on reload), keyed by canonical outcome
@@ -578,7 +611,10 @@ pages only, never a forged API signature; SofaScore dropped (S2 failed); NO pric
 field; Polymarket and Kalshi player markets are never merged; cross-venue dedupe only where contracts
 settle on the same outcome for that match (rules text plus match format, so corners and first-to-score
 merge in matches that can't go to extra time); Polymarket discovery via the soccer tag; Kalshi corners and first-to-score legs in
-knockout ties go to Skipped.
+knockout ties go to Skipped (step 3: only the sides extra time can hurt; the sides it can only help are computed
+incl. extra time, 7.2). Step 3: FotMob history from the
+current season only plus cached older records; complete = all reachable fetched; <48 h records refetched with
+leftover budget; budget priority major leagues then soonest kickoff.
 
 **Claude's calls (check these):** 20-match / 20-start (Polymarket) / 20-appearance (Kalshi) windows; pooled two-team samples for match
 markets; `SAFE_P_MIN` 0.75, `MIN_HIT_RATE` 0.80, `MIN_GAMES` 8; `WIDE_SPREAD` 0.05; flags in 7.5 and
@@ -591,7 +627,7 @@ combo checker; repo name; leaving Statz out; including NO sides (6.4).
 0. Repo, `CLAUDE.md` (section 3 + stack), `docs/SPEC.md` (this file), uv + web scaffolding.
 1. Spike S1–S8 → `docs/DATA_SOURCES.md`. Revise this doc where facts differ. (Done 2026-12-09.)
 2. Venue clients and discovery (Polymarket, Kalshi) with synthetic fixtures.
-3. FotMob client, cache, models. Check: for one past match that went to extra time, record in
+3. FotMob client, cache, models (done 2026-12-09; extra time separable, rule revised in 7.2). Check: for one past match that went to extra time, record in
    `docs/DATA_SOURCES.md` whether FotMob's full-game corner count includes extra-time corners and whether
    they can be separated (an extra-time period or per-event corner times). If they can, revisit the
    knockout-tie Skipped rule in 7.2.

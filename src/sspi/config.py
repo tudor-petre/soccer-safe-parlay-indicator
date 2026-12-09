@@ -1,5 +1,7 @@
 """Every threshold and list named in docs/SPEC.md, with its spec value and section."""
 
+from pathlib import Path
+
 # Leagues
 MAJOR_LEAGUES = [  # §6.1, editable
     "Premier League",
@@ -49,3 +51,11 @@ STATS_MIN_INTERVAL = 1.0  # §5 at most 1 request/s to FotMob
 DISCOVERY_DAYS = 7  # §8.2 discover games for the next 7 days (New York dates)
 EARLY_SKIP_HOURS = 36  # §8.2 skip steps 3–6 when no kickoff in the next 36 h
 REFRESH_MINUTES = 15  # §8.2 refresh schedule
+
+# FotMob history (§5, §7.1)
+FOTMOB_CACHE = Path("data/cache/fotmob")  # compact Match records + team fixture lists, gitignored
+FOTMOB_RUN_BUDGET = 240  # pages per run: ~10 min (measured ~2.5 s/page: 1 MB pages + STATS_MIN_INTERVAL)
+FINAL_AFTER_HOURS = 48  # a match record fetched this long after kickoff is final; earlier ones are refetched
+TEAM_LIST_MAX_AGE_HOURS = 24  # a team with an upcoming game refetches its fixture list after this
+MATCH_DONE_HOURS = 3  # a listed match is assumed over this long after kickoff
+FRIENDLY_LEAGUE_IDS = {"489", "114"}  # FotMob "Club Friendlies", "Friendlies": not competitive

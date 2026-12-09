@@ -69,8 +69,63 @@ class Market(BaseModel):
         return v.astimezone(UTC)
 
 
+class Goal(BaseModel):
+    """One goal event. `team_id` is the team credited; an own goal's scorer plays for the other team."""
+
+    minute: int  # > 90 = extra time
+    added: int | None = None  # stoppage minutes on top of `minute`
+    team_id: str
+    scorer_id: str | None = None
+    scorer: str | None = None
+    own_goal: bool = False
+
+
+class PlayerMatch(BaseModel):
+    """One player who appeared (started or came on). Stats are None when the source lacks them, never 0."""
+
+    player_id: str
+    name: str | None = None
+    team_id: str
+    started: bool
+    minutes: int | None = None
+    goals: int | None = None  # own goals excluded, extra time included
+    assists: int | None = None
+    shots: int | None = None
+    sot: int | None = None
+    saves: int | None = None  # goalkeepers only
+
+
+class Match(BaseModel):
+    """Compact record of one finished match (SPEC 5). Missing fields are None, never 0.
+
+    Scores and `corners_*` are regulation (90 min + stoppage); `corners_incl_et_*` add extra time.
+    """
+
+    id: str
+    kickoff: datetime
+    league_id: str
+    competition: str | None = None
+    home_id: str
+    home: str
+    away_id: str
+    away: str
+    ft_home: int | None = None
+    ft_away: int | None = None
+    ht_home: int | None = None
+    ht_away: int | None = None
+    goals: list[Goal] | None = None
+    corners_home: int | None = None
+    corners_away: int | None = None
+    corners_incl_et_home: int | None = None
+    corners_incl_et_away: int | None = None
+    coverage: str | None = None
+    extra_time: bool = False
+    players: list[PlayerMatch] | None = None
+    fetched_at: datetime
+
+
 class SourceStatus(BaseModel):
-    source: Venue
+    source: Venue | Literal["fotmob"]
     ok: bool
     message: str | None = None
     fetched_at: datetime

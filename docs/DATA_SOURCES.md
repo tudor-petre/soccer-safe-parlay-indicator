@@ -262,3 +262,78 @@ The workflow was deleted afterwards.
   games, so `/v1/events/slug` is fetched only when it is larger (owner, 2026-12-08): ~60 calls instead of ~450.
   `teams[0]` is home (title order), except futures such as "MLS Eastern Conference Champion" (15 teams,
   skipped as ambiguous home/away). Titles transliterate ø, ł, æ, ı (Bodo/Glimt vs `teams` Bodø/Glimt).
+
+## Step 3 findings (2026-12-09, building the FotMob client)
+
+Pages saved to `tests/fixtures/real/fotmob/` (gitignored): `team_8586.json`, `league_47.json`, matches
+5750696, 5750700 (DFB-Pokal, extra time), 5840303 (EFL Cup, penalties without extra time) plus the S7 five.
+
+**What each page carries for past matches** (so match pages are fetched only for what the list pages lack):
+
+| Field | Team page `fallback["team-{id}"].fixtures.allFixtures.fixtures[]` | League page `fixtures.allMatches[]` | Match page |
+|---|---|---|---|
+| id, kickoff, competition, finished/cancelled/awarded | ✓ (`tournament.leagueId`, parent id) | ✓ (own league only) | ✓ |
+| FT score | ✓ (`home.score`, `away.score`; **after extra time** in a cup tie) | `scoreStr` only | ✓ (`Half` FT event = 90 min + stoppage) |
+| HT score, goal events, corners, lineups, player stats | ✗ | ✗ | ✓ (by coverage, below) |
+| Seasons | current season only, all competitions (Spurs: 46 listed, 21 finished, 5 of them friendlies) | one league, any season via `?season=2025%2F2026` | — |
+
+- So every match in a team's window needs its match page; the team page is the list. League pages are not used.
+- `fixtures.previousFixturesUrl` (`https://pub.fotmob.com/prod/db/api/team/{id}/fixture-by-date?beforeTimestamp=…`)
+  answers **400** unsigned (s and ms timestamps, with and without `Referer`). Not used (owner: current season
+  only, 2026-12-09). Earlier seasons enter a window only from match records already in the cache.
+- Friendlies: `tournament.leagueId` **489** "Club Friendlies" (team page), **114** "Friendlies" (league page name).
+- **Fixture `pageUrl` is not the match.** `/matches/{slug}/{code}#{id}`: the code names the team pairing and the
+  `#id` is client-side, so the server renders some match between the two teams (EFL Cup 5840303 page rendered
+  Championship 5836938; `?matchId=` doesn't help). **`/match/{id}` renders the right match** (`general.matchId`
+  equal). The client fetches `/match/{id}` and rejects a page whose `general.matchId` differs.
+- **Request count, full first fill:** 1 team page + ≤ 20 match pages per team; a match between two tracked
+  teams is fetched once. ~990 games → ≤ 1,980 team slots. See "First fill" below for the measured numbers.
+
+**Extra-time check (§15 step 3).** DFB-Pokal 5750700 Waldhof Mannheim–Kaiserslautern (0–0, 0–1 AET) and 5750696
+Saarbrücken–Hertha (1–1 AET, penalties), coverage `xG`:
+- `content.stats.Periods` has **`All, FirstHalf, SecondHalf, FirstExtraHalf, SecondExtraHalf`**. Corners:
+  5750700 All 5–15 = 2–6 + 1–3 + 1–3 + 1–3; 5750696 All 5–11 = 0–6 + 4–3 + 0–0 + 1–2. **`All` includes extra
+  time; regulation = `FirstHalf + SecondHalf`. Separable.**
+- `matchFacts` `Half` events: `HT`, `FT` (score after 90 min + stoppage), `AET` (after extra time); a shootout
+  adds a `PenaltyShootout` event (goals flagged `isPenaltyShootoutEvent`). Extra-time goals have `time` > 90
+  (`shotmapEvent.period` `FirstHalfExtra`/`SecondHalfExtra` where a shotmap exists).
+- `header.status.halfs.firstExtraHalfStarted` is set only when extra time was played (EFL Cup 5840303, straight
+  to penalties: empty, no extra-time periods). **`reason.short == "Pen"` does not imply extra time.**
+- `header.teams[].score` is the score after extra time.
+- Consequence (SPEC 7.2, revised): past extra-time matches can be scored on either venue's definition. History
+  (mostly league matches) still can't price the extra chance extra time gives a future knockout tie, so there
+  Kalshi corners/first-to-score sides extra time can only help (over, YES; no-goal NO) use the
+  extra-time-inclusive definition and the sides it can hurt (under, NO; no-goal YES) stay Skipped.
+
+**Coverage → fields** (`general.coverageLevel`, last finished match of 13 leagues + the 8 saved matches):
+
+| coverageLevel | Leagues seen | HT, goal events, starters, subs | Corners | Player stats (minutes, shots, SOT, assists, saves) |
+|---|---|---|---|---|
+| `xG` | EPL, Championship, League One, League Two, Scottish Prem, LaLiga, Süper Lig, MLS, Brasileirão, Liga Profesional, Saudi Pro League, Greek Super League, UCL, DFB-Pokal, EFL Cup | ✓ | ✓ | ✓ |
+| `ratings` | Bolivia Primera, Liga F, Serie A Femminile | ✓ | ✓ | ✓ |
+| `lower` | Faroe Islands Premier League | ✓ | ✗ (`stats` = `{}`) | ✗ (`playerStats` null) |
+
+Only these three values were seen. The client does not trust the label: a missing field is stored as None and
+step 4 sends legs to Skipped ("stats source lacks corners/player stats for this league") from the data.
+
+**Player stats details.** `playerStats[playerId].stats[].stats{label: {key, stat.value}}`. For a player FotMob
+has stats for, zero-valued keys are omitted (`total_shots`, `ShotsOnTarget`, `assists`): on 3 matches the
+players' shots and SOT sum exactly to the team totals, so an omitted key = 0. `saves` exists for goalkeepers
+only. Player goals are counted from goal events (own goals excluded), so they exist at `lower` coverage too.
+Some pages (both DFB-Pokal matches) have no `substitutionEvents` in the lineup; a sub with `minutes_played > 0`
+counts as having come on. A compact match record is 3.7–5.8 KB.
+
+**First fill, measured** (`scripts/dev/history.py`, 2026-12-09, 5 EPL/LaLiga/Bundesliga/Serie A games, 10 teams):
+207 pages in ~8.5 min (11 league-page lookups for the dev script + 10 team pages + 186 match pages for 190 window
+matches), 0 errors, no block, all 10 teams complete (windows 16–20: the season is young for some). **~2.5 s
+per page** (1 MB pages plus the 1 s spacing), so a 10-minute budget is ~240 pages (`FOTMOB_RUN_BUDGET`), not 600.
+Cache: 1.5 MB for 186 match records + 10 team lists.
+
+Estimate from both venues (`history.py`, 2026-12-09): Polymarket 433 games + Kalshi 555 = 988 (the "~990"),
+**949 distinct** by kickoff + normalized names, **1,492 distinct team names**. Both are upper bounds: names
+that differ across venues ("Man City" / "Manchester City") count twice, and step 5's matching will merge them.
+At 1 team page + 20 × (0.6 with league peers sharing pages … 1.0 with none) match pages per team: **~19k–31k pages
+≈ 13–22 h of fetching ≈ 81–131 runs of 240 pages (~20–33 h on the 15-minute schedule)**, less once names
+merge. Major leagues come first: about 200 teams ≈ 3–4k pages ≈ 15 runs.
+After that, the steady state is about 1 team page + 1 match page per team per match played.
+Sustained volume from GitHub's runners is still untested (S1 covered 3 pages).
