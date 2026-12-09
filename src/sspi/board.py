@@ -10,7 +10,7 @@ import re
 import shutil
 import time
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,6 +19,7 @@ import httpx
 from sspi import analytics as an
 from sspi.config import (
     ALIASES,
+    EARLY_SKIP_HOURS,
     EUROPEAN_LEAGUE_IDS,
     LEAGUES,
     MAJOR_LEAGUES,
@@ -83,6 +84,12 @@ def primary_league(ms: list[Match]) -> tuple[str, str | None] | None:
     c = Counter((m.league_id, m.competition) for m in ms
                 if m.league_id not in EUROPEAN_LEAGUE_IDS and not CUP.search(m.competition or ""))
     return c.most_common(1)[0][0] if c else None
+
+
+def fill_needed(kickoffs: list[datetime], now: datetime, incomplete: bool) -> bool:
+    """SPEC 8.2 early skip: spend FotMob budget only when a mapped game kicks off within EARLY_SKIP_HOURS or some
+    team's history is still incomplete (so the first fill keeps going on quiet days)."""
+    return incomplete or any(k - now <= timedelta(hours=EARLY_SKIP_HOURS) for k in kickoffs)
 
 
 def classify(p_adj: float, p_raw: float, n: int, major: bool, over_price: bool, capped: bool = False) -> str | None:
@@ -375,8 +382,12 @@ def run(budget: int, only_leagues: set[str] | None = None) -> tuple[dict, dict]:
         fm = fotmob.FotMob(Throttle(c, STATS_MIN_INTERVAL, blocking=True), now=now, budget=budget)
         fixtures = {i: fm.league_fixtures(i) for i in needed}  # league pages first (SPEC 5)
         games = build_games(markets, fixtures, leagues, aliases)
-        fill = fm.fill([(g.fixture.kickoff, g.fixture.league_id in MAJOR_IDS, g.fixture.home_id, g.fixture.away_id)
-                        for g in games if g.fixture])
+        todo = [(g.fixture.kickoff, g.fixture.league_id in MAJOR_IDS, g.fixture.home_id, g.fixture.away_id)
+                for g in games if g.fixture]
+        # cache-only pass (budget 0, no requests) tells whether any history is incomplete
+        dry = fotmob.FotMob(fm.t, now=now, budget=0).fill(todo)
+        fill_skipped = not fill_needed([k for k, *_ in todo], now, bool(dry.incomplete))
+        fill = dry if fill_skipped else fm.fill(todo)
     out = assemble(games, fill.histories, set(fill.incomplete), fill.season_start, statuses + [fill.status], now,
                    aliases)
     major_teams = {t for g in games if g.fixture and g.fixture.league_id in MAJOR_IDS
@@ -388,7 +399,7 @@ def run(budget: int, only_leagues: set[str] | None = None) -> tuple[dict, dict]:
                   "skipped": dict(Counter(g.skip for g in games if g.skip).most_common())},
         "legs": dict(Counter(leg["class"] for leg in out["board"]["legs"]).most_common()),
         "skipped": out["skipped"]["counts"],
-        "fotmob": {"fetched": fill.fetched, "cached": fill.cached, "budget_left": fill.budget_left,
+        "fotmob": {"fetched": fm.fetched, "cached": fill.cached, "budget_left": fm.budget, "fill_skipped": fill_skipped,
                    "errors": fill.errors, "blocked": fill.blocked,
                    "incomplete_major": len(set(fill.incomplete) & major_teams),
                    "incomplete_other": len(set(fill.incomplete) - major_teams), "teams": len(fill.histories)},

@@ -197,3 +197,11 @@ def test_write_creates_files_and_clears_stale_ones(tmp_path):
     assert index["dates"] == [{"date": "2026-12-12", "games": 2, "legs": 2}]   # both are Dec 12 in New York
     day = json.loads((tmp_path / "board" / "2026-12-12.json").read_text())
     assert [leg["game"] for leg in day["legs"]] == ["5001", "5002"]
+
+
+def test_fill_needed():
+    # EARLY_SKIP_HOURS = 36: fill when a game is close or any team's history is incomplete
+    assert bd.fill_needed([NOW + timedelta(hours=36)], NOW, incomplete=False)
+    assert not bd.fill_needed([NOW + timedelta(hours=36, minutes=1)], NOW, incomplete=False)
+    assert bd.fill_needed([NOW + timedelta(days=5)], NOW, incomplete=True)   # first fill keeps going on quiet days
+    assert not bd.fill_needed([], NOW, incomplete=False)

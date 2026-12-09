@@ -228,7 +228,7 @@ What's different from the NBA/NFL apps:
     published). Actions-cache behaviour the code must respect: an entry not read for 7 days is
     evicted; each repo has a 10 GB cap; a key can't be overwritten. So each run **saves under a new
     key** (`fotmob-${{ github.run_id }}`) and **restores with `restore-keys: fotmob-`** (newest
-    match). The 15-minute schedule keeps it warm; after a long pause the cache may be gone, and the
+    match). The 20-minute schedule keeps it warm; after a long pause the cache may be gone, and the
     pipeline must then refetch gently (rate limit below) rather than fail.
   - Upcoming-match lineups: predicted and confirmed are kept apart; hit rates never use predicted
     lineups.
@@ -476,26 +476,32 @@ GitHub repo (public)
 ├── src/sspi/            Python: sources, discovery, matching, analytics, board assembly
 ├── web/                 React + Vite + TypeScript + Tailwind static site
 └── .github/workflows/
-    ├── refresh.yml      schedule (every 15 min) + push to main + manual
+    ├── refresh.yml      schedule (every 20 min) + push to main (not docs/markdown) + manual
     └── ci.yml           pytest + frontend tests on pull requests
 ```
 
-### 8.2 refresh.yml (one job, `concurrency: refresh`, 30-min timeout)
+### 8.2 refresh.yml (one job, `concurrency: refresh` without cancelling a run in progress, 35-min timeout)
+Every 20 minutes (owner, step 7: one run is ~20 min, ~5 min discovery + ~13 min FotMob at 240 pages). Operations:
+`docs/OPERATIONS.md`.
 1. **Discover** open soccer games and markets on Polymarket US and Kalshi for the next 7 days
    (New York dates). Gateway calls spaced ≥ 2 s (`GATEWAY_MIN_INTERVAL`), honour `Retry-After`.
 2. **Match** markets across venues and to stats-source teams/players (exact, normalized, 6.5), via the
    venue league → FotMob league map `config/leagues.yaml` and FotMob league pages, then **dedupe** equivalent
    contracts (6.4). A hand-editable `config/aliases.yaml` overrides names that differ.
 3. **Fetch history** from FotMob: restore the cache with `restore-keys: fotmob-`, fetch only finished
-   matches not in it, save under `fotmob-${{ github.run_id }}` (section 5). An empty cache is normal
-   after a long pause.
+   matches not in it, save under `fotmob-${{ github.run_id }}` (section 5) with `if: always()` right after the
+   refresh step, so a failed build or deploy never loses fetched pages. An empty cache is normal after a long pause.
 4. **Compute** hit rates, $p_{\text{adj}}$ (opponent-adjusted, 7.3), snapshot edges, flags.
 5. **Write** `site/data/board/index.json` (games, sources status, dates) and `site/data/board/{New York date}.json`
    (that day's legs, snapshot prices with timestamp) (owner, step 6: split for size),
    `site/data/match/{id}.json` (per-match legs, form squares, comparison bars),
    `site/data/league/{id}.json` (league cards), `site/data/skipped.json`.
-6. **Build** the web app and **deploy** to the `gh-pages` branch (8.4).
-- Skips steps 3–6 early when no game kicks off in the next 36 h and nothing changed (Claude's call).
+6. **Build** the web app (Vite copies `site/data` into the build) and **deploy** it as a Pages artifact (8.4).
+- **Early skip** (owner, step 7): the FotMob fill (step 3) is skipped when no mapped game kicks off in the next 36 h
+  **and** every team in the discovered mapped games has a complete history (`board.fill_needed`, checked by a
+  cache-only pass). Otherwise the budget is spent as usual, so the first fill keeps going on quiet days. Prices are
+  always rebuilt and deployed.
+- Logs show only the run report (counts, source statuses, block reason), never response bodies.
 - No secrets beyond the built-in `GITHUB_TOKEN` (all sources are keyless).
 - Known GitHub behaviour: scheduled runs can start minutes late; scheduled workflows in public repos
   are disabled after 60 days without repository activity [GitHub docs; check during setup].
@@ -516,12 +522,11 @@ GitHub repo (public)
   prices. The site works without the live layer.
 
 ### 8.4 Deployment, and if the stats source blocks GitHub's servers
-- Both paths publish to a **`gh-pages` branch as a single orphan commit, force-pushed each deploy**,
-  so the branch stays one commit deep instead of growing ~100 JSON commits a day. Pages serves from
-  that branch. Nothing on `main` changes on a scheduled run.
-- If FotMob blocks GitHub's servers, run the same pipeline locally:
-  `uv run python -m sspi.refresh --publish` builds the site and force-pushes the same single commit
-  to `gh-pages`. The site then updates only when the owner's computer runs it.
+- **Pages artifacts, no `gh-pages` branch** (owner, step 7): `actions/upload-pages-artifact` + `actions/deploy-pages`
+  (Settings → Pages → Source: GitHub Actions). The site is ~40–60 MB and rebuilt many times a day; artifact deploys
+  leave no git history. Nothing on `main` changes on a scheduled run.
+- **Local fallback: documented, not built** (owner, step 7; S1 passed, FotMob answers GitHub's runners). If FotMob
+  ever blocks GitHub's servers, the steps are in `docs/OPERATIONS.md`; `refresh.py --publish` is a stub pointing there.
 
 ## 9. UI (FotMob style, owner)
 
@@ -664,7 +669,7 @@ fallback was dropped after S2); Kalshi as a full venue despite its member agreem
 exist; major leagues show all filtered legs, obscure leagues need ≥ 90% (≥ 10 games); the major
 league list in 6.1; architecture B with fallback A; FotMob-style design without crests or photos;
 mixed competitions for hit rates; accepted the 2026-12-08 review (opponent-adjusted $p$, NO-side
-price rule, dedupe, cache keys, single-commit `gh-pages`). Step 6: competition strength is a known v1 limit, guarded by the different-leagues flag
+price rule, dedupe, cache keys, single-commit `gh-pages` (replaced in step 7 by Pages artifacts, 8.4)). Step 6: competition strength is a known v1 limit, guarded by the different-leagues flag
 and risky cap (7.3), a big-edge flag (7.5), `opp_disagree` at ≥ 30 points; backtest against settled markets is the v2
 fix. After the spike (2026-12-09): FotMob public
 pages only, never a forged API signature; SofaScore dropped (S2 failed); NO price = the venue's NO ask
@@ -682,7 +687,7 @@ names; qualifiers never dropped).
 markets; `SAFE_P_MIN` 0.75, `MIN_HIT_RATE` 0.80, `MIN_GAMES` 8; `WIDE_SPREAD` 0.05; flags in 7.5 and
 their thresholds incl. `OPP_DISAGREE` 0.30; `OPP_WEIGHT` 0.5; extending the opponent mirror from
 team-goal legs to winner, spread and first-to-score legs; Skipping team legs with no opponent
-mirror; 15-minute schedule and the 36-hour early skip; 1 request/s to stats sources; including the
+mirror; 20-minute schedule (owner, step 7) and the 36-hour early skip; 1 request/s to stats sources; including the
 combo checker; repo name; leaving Statz out; including NO sides (6.4); `KICKOFF_TOL` 15 min; merging a
 Polymarket and a Kalshi game that each match the same fixture; the can-go-to-extra-time signals and their precedence
 (7.2).
@@ -700,7 +705,8 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
    no FotMob date page, league map chosen; 6.5.)
 6. `board.py` + `refresh.py` writing the JSON files; run locally end to end. (Done 2026-12-09: `flags.py` too; local
    runs limited to EPL + UCL with `--leagues`, the full major-league fill runs on GitHub in step 7.)
-7. `refresh.yml` + `gh-pages` deploy; first public deploy with snapshot prices (this is architecture A).
+7. `refresh.yml` + Pages deploy; first public deploy with snapshot prices (this is architecture A). (Built 2026-12-09:
+   Pages artifacts instead of `gh-pages`, every 20 min, early skip keeps filling incomplete histories; 8.2, 8.4.)
 8. UI: main page and board table.
 9. UI: match page, leg detail, league page, Skipped tab.
 10. Live price layer (`pricing.ts` + shared vectors), Polymarket only (S3 passed, S4 failed).

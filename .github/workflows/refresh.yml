@@ -1,0 +1,68 @@
+# SPEC 8.2: discover -> match -> FotMob fill -> compute -> site/data -> build web/ -> deploy to GitHub Pages.
+# Operations (manual runs, reading the report, FotMob blocks, the 60-day rule): docs/OPERATIONS.md
+name: Refresh
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"  # one run is ~20 min (~5 min discovery + ~13 min FotMob at 240 pages)
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+
+      # FotMob pages live in the Actions cache (private to the repo, never published). A key can't be overwritten,
+      # so each run saves under a new key and restores the newest one (SPEC 5).
+      - name: Restore FotMob cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/cache/fotmob
+          key: fotmob-${{ github.run_id }}
+          restore-keys: fotmob-
+
+      - name: Refresh
+        run: uv run python -m sspi.refresh  # prints only the run report
+
+      - name: Save FotMob cache
+        if: always()  # a failed build or deploy never loses fetched pages
+        uses: actions/cache/save@v4
+        with:
+          path: data/cache/fotmob
+          key: fotmob-${{ github.run_id }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build site
+        working-directory: web
+        run: |
+          npm ci
+          npm run build  # vite publicDir ../site puts site/data into dist/data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

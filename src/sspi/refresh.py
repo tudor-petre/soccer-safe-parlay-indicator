@@ -22,6 +22,8 @@ def print_report(r: dict) -> None:
     print(f"fotmob: fetched {f['fetched']}, cached {f['cached']}, budget left {f['budget_left']}, errors {f['errors']}, "
           f"blocked {f['blocked']}; teams {f['teams']}, incomplete {f['incomplete_major']} major + "
           f"{f['incomplete_other']} other")
+    if f["fill_skipped"]:
+        print("fill skipped: no mapped game in the next 36 h and every history complete")
     for s in r["sources"]:
         print(f"source {s['source']}: {'ok' if s['ok'] else 'FAILED'}{' - ' + s['message'] if s['message'] else ''}"
               f"{' dropped ' + str(sum(s['dropped'].values())) if s['dropped'] else ''}")
@@ -32,7 +34,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="sspi.refresh")
     ap.add_argument("--budget", type=int, default=FOTMOB_RUN_BUDGET, help="FotMob pages this run")
     ap.add_argument("--leagues", help="dev: only these venue league codes, e.g. epl,ucl")
-    ap.add_argument("--publish", action="store_true", help="build and push gh-pages (step 7)")
+    ap.add_argument("--publish", action="store_true", help="local fallback: documented, not built (docs/OPERATIONS.md)")
     ap.add_argument("--out", type=Path, default=Path("site/data"))
     a = ap.parse_args(argv)
     only = {x.strip().lower() for x in a.leagues.split(",")} if a.leagues else None
@@ -40,7 +42,7 @@ def main(argv=None) -> None:
     board.write(out, a.out)
     print_report(report)
     if a.publish:
-        print("publish: not built yet (step 7)")
+        print("publish: the local fallback is documented, not built (SPEC 8.4, docs/OPERATIONS.md)")
 
 
 if __name__ == "__main__":

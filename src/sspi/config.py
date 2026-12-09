@@ -53,7 +53,7 @@ KALSHI_MIN_INTERVAL = 1.0  # §4.2 seconds between Kalshi calls (discovery ~87 p
 STATS_MIN_INTERVAL = 1.0  # §5 at most 1 request/s to FotMob
 DISCOVERY_DAYS = 7  # §8.2 discover games for the next 7 days (New York dates)
 EARLY_SKIP_HOURS = 36  # §8.2 skip steps 3–6 when no kickoff in the next 36 h
-REFRESH_MINUTES = 15  # §8.2 refresh schedule
+REFRESH_MINUTES = 20  # §8.2 refresh schedule (one run is ~20 min)
 
 # FotMob history (§5, §7.1)
 FOTMOB_CACHE = Path("data/cache/fotmob")  # compact Match records + team fixture lists, gitignored
