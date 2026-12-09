@@ -1,0 +1,30 @@
+{
+  "series": [
+    {"ticker": "KXTSTGAME", "title": "Test League Game", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST1H", "title": "Test League First Half Winner", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST2H", "title": "Test League Second Half Winner", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTSPREAD", "title": "Test League Spread", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST1HSPREAD", "title": "Test League 1H Spread", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST2HSPREAD", "title": "Test League 2H Spread", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTTOTAL", "title": "Test League Total", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST1HTOTAL", "title": "Test League 1H Total", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST2HTOTAL", "title": "Test League 2H Total", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTBTTS", "title": "Test League BTTS", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST1HBTTS", "title": "Test League 1H BTTS", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST2HBTTS", "title": "Test League 2H BTTS", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTTEAMTOTAL", "title": "Test League Team Total", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTFTTS", "title": "Test League First Team to Score", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTCORNERS", "title": "Test League Total Corners", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTTCORNERS", "title": "Test League Team Corners", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTGOAL", "title": "Test League Goalscorer", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTAST", "title": "Test League Assists", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTSOA", "title": "Test League Score or Assist", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTFIRSTGOAL", "title": "Test League First Goalscorer", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTSCORE", "title": "Test League Exact Score", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTST1HSCORE", "title": "Test League 1H Exact Score", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTADVANCE", "title": "Test League To Advance", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTSHOT", "title": "Test League Shots", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXTSTTOP", "title": "Test League Winner", "category": "Sports", "tags": ["Soccer"], "fee_type": "quadratic", "fee_multiplier": 1},
+    {"ticker": "KXHOOPGAME", "title": "Basketball Game", "category": "Sports", "tags": ["Basketball"], "fee_type": "quadratic", "fee_multiplier": 1}
+  ]
+}

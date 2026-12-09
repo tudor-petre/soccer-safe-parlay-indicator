@@ -242,3 +242,23 @@ The workflow was deleted afterwards.
   challenge on page requests at 1 req/s for 3 pages. Not tested: sustained volume (hundreds of pages per run).
 - **S2 FAIL:** SofaScore refuses plain HTTP clients from both places. `sources/sofascore.py` is not built
   (SPEC 5, 12). Matches FotMob doesn't cover go to Skipped.
+
+## Step 2 findings (2026-12-09, building the venue clients)
+
+- **Kalshi events have no kickoff field.** `occurrence_datetime` / `expected_expiration_time` are kickoff
+  + 3 h or + 4 h (52 games compared with Polymarket `startDate`). Kickoff comes from
+  `GET /trade-api/v2/milestones?type=soccer_tournament_multi_leg&minimum_start_date=…&limit=500` (paged by
+  `cursor`, sorted by `start_date`, about 500 games per 4–5 days): `start_date`, `details.home_team_id`,
+  `details.away_team_id`, `primary_event_tickers` (the `*GAME` event). All families of a game share the
+  event code after the series (`KXEPLGOAL-26DEC06TOTARS`). Market `custom_strike.soccer_team` equals the
+  milestone's team ids. Owner chose this source (2026-12-08). Soccer events with no milestone are futures
+  (`KXJOINCLUB`, `KXEPLTOP`, relegation, managers, …): about 160 on 2026-12-09, none of them games.
+- Kalshi team names differ between a game's events ("Real Sociedad" vs "Real Sociedad San Sebastian" in
+  `*FTTS`); the GAME event's title is used for the whole game. Cup-tie GAME sides read
+  `"Reg Time: <team>"` (Coppa Italia, EFL Cup, Scottish League Cup, MLS play-offs).
+- Kalshi series suffixes can collide (`KX…TCORNERS` vs a league ending in T + `CORNERS`); the client
+  resolves the split against the game's league from the milestone.
+- **Polymarket** tag list: `marketCounts.numMarkets` equals the markets already listed for winner-only
+  games, so `/v1/events/slug` is fetched only when it is larger (owner, 2026-12-08): ~60 calls instead of ~450.
+  `teams[0]` is home (title order), except futures such as "MLS Eastern Conference Champion" (15 teams,
+  skipped as ambiguous home/away). Titles transliterate ø, ł, æ, ı (Bodo/Glimt vs `teams` Bodø/Glimt).

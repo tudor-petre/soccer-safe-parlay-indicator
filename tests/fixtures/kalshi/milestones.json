@@ -1,0 +1,10 @@
+{
+  "cursor": "",
+  "milestones": [
+    {"id": "m-1", "category": "Sports", "type": "soccer_tournament_multi_leg", "title": "Northfield vs Southport",
+     "start_date": "2026-12-12T15:00:00Z", "end_date": "2026-12-12T17:00:00Z",
+     "details": {"home_team_id": "aaaaaaaa-0000-0000-0000-000000000001", "away_team_id": "aaaaaaaa-0000-0000-0000-000000000002", "league": "Test League", "tie_id": "aaaaaaaa-0000-0000-0000-000000000009"},
+     "primary_event_tickers": ["KXTSTGAME-26DEC12NORSOU"],
+     "related_event_tickers": ["KXTSTGAME-26DEC12NORSOU", "KXTSTSPREAD-26DEC12NORSOU", "KXTSTTOTAL-26DEC12NORSOU", "KXTSTBTTS-26DEC12NORSOU"]}
+  ]
+}

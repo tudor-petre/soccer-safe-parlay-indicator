@@ -1,0 +1,150 @@
+{
+  "cursor": "",
+  "events": [
+    {"event_ticker": "KXTSTGAME-26DEC12NORSOU", "series_ticker": "KXTSTGAME", "title": "Northfield vs Southport", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports", "mutually_exclusive": true, "strike_period": "", "product_metadata": {"competition": "Test League", "competition_scope": "Game"},
+     "markets": [
+      {"ticker": "KXTSTGAME-26DEC12NORSOU-NOR", "event_ticker": "KXTSTGAME-26DEC12NORSOU", "market_type": "binary", "status": "active", "title": "Northfield wins", "yes_sub_title": "Northfield", "no_sub_title": "Northfield", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.5600", "yes_bid_dollars": "0.5400", "no_ask_dollars": "0.4600", "no_bid_dollars": "0.4400", "occurrence_datetime": "2026-12-12T18:00:00Z",
+       "rules_primary": "If Northfield wins the Northfield vs Southport professional Test League soccer game originally scheduled for Dec 12, 2026 after 90 minutes plus stoppage time (does not include extra time or penalties), then the market resolves to Yes.", "rules_secondary": ""},
+      {"ticker": "KXTSTGAME-26DEC12NORSOU-SOU", "event_ticker": "KXTSTGAME-26DEC12NORSOU", "market_type": "binary", "status": "active", "title": "Southport wins", "yes_sub_title": "Southport", "no_sub_title": "Southport", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000002"},
+       "yes_ask_dollars": "0.2100", "yes_bid_dollars": "0.1900", "no_ask_dollars": "0.8100", "no_bid_dollars": "0.7900", "occurrence_datetime": "2026-12-12T18:00:00Z",
+       "rules_primary": "If Southport wins ... after 90 minutes plus stoppage time (does not include extra time or penalties), then the market resolves to Yes.", "rules_secondary": ""},
+      {"ticker": "KXTSTGAME-26DEC12NORSOU-TIE", "event_ticker": "KXTSTGAME-26DEC12NORSOU", "market_type": "binary", "status": "active", "title": "Tie is the result", "yes_sub_title": "Tie", "no_sub_title": "Tie", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000009"},
+       "yes_ask_dollars": "0.2500", "yes_bid_dollars": "0.2300", "no_ask_dollars": "0.7700", "no_bid_dollars": "0.7500", "occurrence_datetime": "2026-12-12T18:00:00Z",
+       "rules_primary": "If Tie is the result ... after 90 minutes plus stoppage time (does not include extra time or penalties), then the market resolves to Yes.", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST1H-26DEC12NORSOU", "series_ticker": "KXTST1H", "title": "Northfield vs Southport: First Half Winner", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST1H-26DEC12NORSOU-SOU", "event_ticker": "KXTST1H-26DEC12NORSOU", "status": "active", "title": "Southport wins 1st Half", "yes_sub_title": "Southport wins 1st Half", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000002"},
+       "yes_ask_dollars": "0.2800", "yes_bid_dollars": "0.2600", "no_ask_dollars": "0.7400", "no_bid_dollars": "0.7200", "rules_primary": "If Southport is winning at the end of the 1st Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST2H-26DEC12NORSOU", "series_ticker": "KXTST2H", "title": "Northfield vs Southport: Second Half Winner", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST2H-26DEC12NORSOU-TIE", "event_ticker": "KXTST2H-26DEC12NORSOU", "status": "active", "title": "Tie 2nd Half", "yes_sub_title": "Tie 2nd Half", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000009"},
+       "yes_ask_dollars": "0.3500", "yes_bid_dollars": "0.3300", "no_ask_dollars": "0.6700", "no_bid_dollars": "0.6500", "rules_primary": "If the 2nd Half is tied after 45 minutes plus stoppage time ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTSPREAD-26DEC12NORSOU", "series_ticker": "KXTSTSPREAD", "title": "Northfield vs Southport: Spread", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTSPREAD-26DEC12NORSOU-NOR2", "event_ticker": "KXTSTSPREAD-26DEC12NORSOU", "status": "active", "title": "Northfield wins by more than 1.5 goals?", "yes_sub_title": "Northfield wins by more than 1.5 goals", "strike_type": "greater", "floor_strike": 1.5, "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.2000", "yes_bid_dollars": "0.1800", "no_ask_dollars": "0.8200", "no_bid_dollars": "0.8000", "rules_primary": "If Northfield wins by more than 1.5 goals ... after 90 minutes plus stoppage time (does not include extra time or penalties) ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST1HSPREAD-26DEC12NORSOU", "series_ticker": "KXTST1HSPREAD", "title": "Northfield vs Southport: First Half Spread", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST1HSPREAD-26DEC12NORSOU-SOU1", "event_ticker": "KXTST1HSPREAD-26DEC12NORSOU", "status": "active", "title": "Southport wins by more than 0.5 goals in the 1st Half", "yes_sub_title": "Southport wins the 1H by more than 0.5 goals", "strike_type": "greater", "floor_strike": 0.5, "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000002"},
+       "yes_ask_dollars": "0.2700", "yes_bid_dollars": "0.2500", "no_ask_dollars": "0.7500", "no_bid_dollars": "0.7300", "rules_primary": "... in the 1st Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST2HSPREAD-26DEC12NORSOU", "series_ticker": "KXTST2HSPREAD", "title": "Northfield vs Southport: Second Half Spread", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST2HSPREAD-26DEC12NORSOU-NOR2", "event_ticker": "KXTST2HSPREAD-26DEC12NORSOU", "status": "active", "title": "Northfield wins by more than 1.5 goals in the 2nd Half", "yes_sub_title": "Northfield wins the 2H by more than 1.5 goals", "strike_type": "greater", "floor_strike": 1.5, "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.1000", "yes_bid_dollars": "0.0800", "no_ask_dollars": "0.9200", "no_bid_dollars": "0.9000", "rules_primary": "... in the 2nd Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTTOTAL-26DEC12NORSOU", "series_ticker": "KXTSTTOTAL", "title": "Northfield vs Southport: Total Goals", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTTOTAL-26DEC12NORSOU-3", "event_ticker": "KXTSTTOTAL-26DEC12NORSOU", "status": "active", "title": "Will over 2.5 goals be scored?", "yes_sub_title": "Over 2.5 goals scored", "strike_type": "greater", "floor_strike": 2.5,
+       "yes_ask_dollars": "0.5300", "yes_bid_dollars": "0.5100", "no_ask_dollars": "0.4900", "no_bid_dollars": "0.4700", "rules_primary": "If over 2.5 goals are scored ... after 90 minutes plus stoppage time (does not include extra time or penalties) ...", "rules_secondary": ""},
+      {"ticker": "KXTSTTOTAL-26DEC12NORSOU-6", "event_ticker": "KXTSTTOTAL-26DEC12NORSOU", "status": "active", "title": "Will over 5.5 goals be scored?", "yes_sub_title": "Over 5.5 goals scored", "strike_type": "greater", "floor_strike": 5.5,
+       "yes_ask_dollars": "0.0300", "yes_bid_dollars": "0.0000", "no_ask_dollars": "1.0000", "no_bid_dollars": "0.9700", "rules_primary": "If over 5.5 goals are scored ...", "rules_secondary": ""},
+      {"ticker": "KXTSTTOTAL-26DEC12NORSOU-7", "event_ticker": "KXTSTTOTAL-26DEC12NORSOU", "status": "finalized", "title": "Will over 6.5 goals be scored?", "yes_sub_title": "Over 6.5 goals scored", "strike_type": "greater", "floor_strike": 6.5,
+       "yes_ask_dollars": "0.0100", "yes_bid_dollars": "0.0000", "no_ask_dollars": "1.0000", "no_bid_dollars": "0.9900", "rules_primary": "Not active: must be dropped.", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST1HTOTAL-26DEC12NORSOU", "series_ticker": "KXTST1HTOTAL", "title": "Northfield vs Southport: First Half Total Goals", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST1HTOTAL-26DEC12NORSOU-1", "event_ticker": "KXTST1HTOTAL-26DEC12NORSOU", "status": "active", "title": "Will over 0.5 goals be scored in the 1st Half?", "yes_sub_title": "Over 0.5 goals scored", "strike_type": "greater", "floor_strike": 0.5,
+       "yes_ask_dollars": "0.7100", "yes_bid_dollars": "0.6900", "no_ask_dollars": "0.3100", "no_bid_dollars": "0.2900", "rules_primary": "... in the 1st Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST2HTOTAL-26DEC12NORSOU", "series_ticker": "KXTST2HTOTAL", "title": "Northfield vs Southport: Second Half Total Goals", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST2HTOTAL-26DEC12NORSOU-2", "event_ticker": "KXTST2HTOTAL-26DEC12NORSOU", "status": "active", "title": "Will over 1.5 goals be scored in the 2nd Half?", "yes_sub_title": "Over 1.5 goals scored", "strike_type": "greater", "floor_strike": 1.5,
+       "yes_ask_dollars": "0.4000", "yes_bid_dollars": "0.3800", "no_ask_dollars": "0.6200", "no_bid_dollars": "0.6000", "rules_primary": "... in the 2nd Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTBTTS-26DEC12NORSOU", "series_ticker": "KXTSTBTTS", "title": "Northfield vs Southport: BTTS", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTBTTS-26DEC12NORSOU-BTTS", "event_ticker": "KXTSTBTTS-26DEC12NORSOU", "status": "active", "title": "Both Teams To Score", "yes_sub_title": "Both Teams To Score",
+       "yes_ask_dollars": "0.5000", "yes_bid_dollars": "0.4800", "no_ask_dollars": "0.5200", "no_bid_dollars": "0.5000", "rules_primary": "If Northfield and Southport both score a goal ... after 90 minutes plus stoppage time (does not include extra time or penalties) ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST1HBTTS-26DEC12NORSOU", "series_ticker": "KXTST1HBTTS", "title": "Northfield vs Southport: First Half BTTS", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST1HBTTS-26DEC12NORSOU-BTTS", "event_ticker": "KXTST1HBTTS-26DEC12NORSOU", "status": "active", "title": "Both Teams To Score in the 1st Half", "yes_sub_title": "Both Teams To Score",
+       "yes_ask_dollars": "0.1200", "yes_bid_dollars": "0.1000", "no_ask_dollars": "0.9000", "no_bid_dollars": "0.8800", "rules_primary": "... in the 1st Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST2HBTTS-26DEC12NORSOU", "series_ticker": "KXTST2HBTTS", "title": "Northfield vs Southport: Second Half BTTS", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST2HBTTS-26DEC12NORSOU-BTTS", "event_ticker": "KXTST2HBTTS-26DEC12NORSOU", "status": "active", "title": "Both Teams To Score in the 2nd Half", "yes_sub_title": "Both Teams To Score",
+       "yes_ask_dollars": "0.2000", "yes_bid_dollars": "0.1800", "no_ask_dollars": "0.8200", "no_bid_dollars": "0.8000", "rules_primary": "... in the 2nd Half ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTTEAMTOTAL-26DEC12NORSOU", "series_ticker": "KXTSTTEAMTOTAL", "title": "Northfield vs Southport: Team Total", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTTEAMTOTAL-26DEC12NORSOU-SOU1", "event_ticker": "KXTSTTEAMTOTAL-26DEC12NORSOU", "status": "active", "title": "Will Southport score over 0.5 goals?", "yes_sub_title": "Southport over 0.5 goals", "strike_type": "greater", "floor_strike": 0.5, "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000002"},
+       "yes_ask_dollars": "0.6600", "yes_bid_dollars": "0.6400", "no_ask_dollars": "0.3600", "no_bid_dollars": "0.3400", "rules_primary": "... after 90 minutes plus stoppage time (does not include extra time or penalties) ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTFTTS-26DEC12NORSOU", "series_ticker": "KXTSTFTTS", "title": "Northfield FC vs Southport Athletic: First Team to Score", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTFTTS-26DEC12NORSOU-NOR", "event_ticker": "KXTSTFTTS-26DEC12NORSOU", "status": "active", "title": "Will Northfield FC record the first goal of the game?", "yes_sub_title": "Northfield FC", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.5700", "yes_bid_dollars": "0.5500", "no_ask_dollars": "0.4500", "no_bid_dollars": "0.4300", "rules_primary": "... during the entire game (regulation, stoppage and any extra time periods) ...", "rules_secondary": ""},
+      {"ticker": "KXTSTFTTS-26DEC12NORSOU-NONE", "event_ticker": "KXTSTFTTS-26DEC12NORSOU", "status": "active", "title": "Will no goal be scored?", "yes_sub_title": "No Goal", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000008"},
+       "yes_ask_dollars": "0.0900", "yes_bid_dollars": "0.0700", "no_ask_dollars": "0.9300", "no_bid_dollars": "0.9100", "rules_primary": "... during the entire game (regulation, stoppage and any extra time periods) ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTCORNERS-26DEC12NORSOU", "series_ticker": "KXTSTCORNERS", "title": "Northfield vs Southport: Total Corners", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTCORNERS-26DEC12NORSOU-10", "event_ticker": "KXTSTCORNERS-26DEC12NORSOU", "status": "active", "title": "10+ total corners", "yes_sub_title": "10+ corners", "strike_type": "greater_or_equal", "floor_strike": 10,
+       "yes_ask_dollars": "0.5100", "yes_bid_dollars": "0.4700", "no_ask_dollars": "0.5300", "no_bid_dollars": "0.4900", "rules_primary": "... corners taken during the entire game (regulation, stoppage and any extra time periods) ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTTCORNERS-26DEC12NORSOU", "series_ticker": "KXTSTTCORNERS", "title": "Northfield vs Southport: Team Corners", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTTCORNERS-26DEC12NORSOU-NOR5", "event_ticker": "KXTSTTCORNERS-26DEC12NORSOU", "status": "active", "title": "Northfield: 5+ corners", "yes_sub_title": "Northfield: 5+", "strike_type": "greater_or_equal", "floor_strike": 5, "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.5500", "yes_bid_dollars": "0.4000", "no_ask_dollars": "0.6000", "no_bid_dollars": "0.4500", "rules_primary": "... during the entire game (regulation, stoppage and any extra time periods) ...", "rules_secondary": ""},
+      {"ticker": "KXTSTTCORNERS-26DEC12NORSOU-XYZ5", "event_ticker": "KXTSTTCORNERS-26DEC12NORSOU", "status": "active", "title": "Someone: 5+ corners", "yes_sub_title": "Someone: 5+", "strike_type": "greater_or_equal", "floor_strike": 5, "custom_strike": {"soccer_team": "bbbbbbbb-0000-0000-0000-000000000077"},
+       "yes_ask_dollars": "0.5000", "yes_bid_dollars": "0.4000", "no_ask_dollars": "0.6000", "no_bid_dollars": "0.5000", "rules_primary": "Team id matches neither side.", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTGOAL-26DEC12NORSOU", "series_ticker": "KXTSTGOAL", "title": "Northfield vs Southport: Goalscorers", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTGOAL-26DEC12NORSOU-SOKAFOR1", "event_ticker": "KXTSTGOAL-26DEC12NORSOU", "status": "active", "title": "Sam Okafor: 1+ goals", "yes_sub_title": "Sam Okafor: 1+", "strike_type": "greater", "floor_strike": 0.5, "custom_strike": {"soccer_player": "cccccccc-0000-0000-0000-000000000001", "soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.3500", "yes_bid_dollars": "0.3300", "no_ask_dollars": "0.6700", "no_bid_dollars": "0.6500", "rules_primary": "If Sam Okafor scores at least 1 goal during the entire game (regulation, stoppage and any extra time periods) ...", "rules_secondary": "If a player is active but never enters the game, the market settles to the last fair market price before game start."}
+     ]},
+    {"event_ticker": "KXTSTAST-26DEC12NORSOU", "series_ticker": "KXTSTAST", "title": "Northfield vs Southport: Assists", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTAST-26DEC12NORSOU-LBRANDT1", "event_ticker": "KXTSTAST-26DEC12NORSOU", "status": "active", "title": "Leo Brandt: 1+ assists?", "yes_sub_title": "Leo Brandt: 1+", "strike_type": "greater", "floor_strike": 0.5, "custom_strike": {"soccer_player": "cccccccc-0000-0000-0000-000000000002", "soccer_team": "aaaaaaaa-0000-0000-0000-000000000002"},
+       "yes_ask_dollars": "0.2000", "yes_bid_dollars": "0.1800", "no_ask_dollars": "0.8200", "no_bid_dollars": "0.8000", "rules_primary": "... assists recorded ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTSOA-26DEC12NORSOU", "series_ticker": "KXTSTSOA", "title": "Northfield vs Southport: Score or Assist", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTSOA-26DEC12NORSOU-SOKAFOR", "event_ticker": "KXTSTSOA-26DEC12NORSOU", "status": "active", "title": "Sam Okafor: score or assist?", "yes_sub_title": "Sam Okafor", "strike_type": "structured", "custom_strike": {"soccer_player": "cccccccc-0000-0000-0000-000000000001", "soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.4800", "yes_bid_dollars": "0.4600", "no_ask_dollars": "0.5400", "no_bid_dollars": "0.5200", "rules_primary": "... goals and assists recorded ...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTFIRSTGOAL-26DEC12NORSOU", "series_ticker": "KXTSTFIRSTGOAL", "title": "Northfield vs Southport: First Goalscorer", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTFIRSTGOAL-26DEC12NORSOU-SOKAFOR", "event_ticker": "KXTSTFIRSTGOAL-26DEC12NORSOU", "status": "active", "title": "Sam Okafor: First Goalscorer", "yes_sub_title": "Sam Okafor", "strike_type": "structured", "custom_strike": {"soccer_player": "cccccccc-0000-0000-0000-000000000001", "soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.1500", "yes_bid_dollars": "0.1300", "no_ask_dollars": "0.8700", "no_bid_dollars": "0.8500", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTSCORE-26DEC12NORSOU", "series_ticker": "KXTSTSCORE", "title": "Northfield vs Southport: Exact Score", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTSCORE-26DEC12NORSOU-10", "event_ticker": "KXTSTSCORE-26DEC12NORSOU", "status": "active", "title": "Northfield 1-0", "yes_sub_title": "1-0", "strike_type": "structured",
+       "yes_ask_dollars": "0.1100", "yes_bid_dollars": "0.0900", "no_ask_dollars": "0.9100", "no_bid_dollars": "0.8900", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTST1HSCORE-26DEC12NORSOU", "series_ticker": "KXTST1HSCORE", "title": "Northfield vs Southport: First Half Exact Score", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTST1HSCORE-26DEC12NORSOU-00", "event_ticker": "KXTST1HSCORE-26DEC12NORSOU", "status": "active", "title": "0-0 at half time", "yes_sub_title": "0-0", "strike_type": "structured",
+       "yes_ask_dollars": "0.3000", "yes_bid_dollars": "0.2800", "no_ask_dollars": "0.7200", "no_bid_dollars": "0.7000", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTADVANCE-26DEC12NORSOU", "series_ticker": "KXTSTADVANCE", "title": "Northfield vs Southport", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTADVANCE-26DEC12NORSOU-NOR", "event_ticker": "KXTSTADVANCE-26DEC12NORSOU", "status": "active", "title": "Northfield To Advance", "yes_sub_title": "Northfield advances", "strike_type": "structured", "custom_strike": {"soccer_team": "aaaaaaaa-0000-0000-0000-000000000001"},
+       "yes_ask_dollars": "0.6100", "yes_bid_dollars": "0.5900", "no_ask_dollars": "0.4100", "no_bid_dollars": "0.3900", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTSHOT-26DEC12NORSOU", "series_ticker": "KXTSTSHOT", "title": "Northfield vs Southport: Shots", "sub_title": "NOR vs SOU (Dec 12)", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTSHOT-26DEC12NORSOU-SOKAFOR3", "event_ticker": "KXTSTSHOT-26DEC12NORSOU", "status": "active", "title": "Sam Okafor: 3+ shots", "yes_sub_title": "Sam Okafor: 3+", "strike_type": "greater", "floor_strike": 2.5,
+       "yes_ask_dollars": "0.4000", "yes_bid_dollars": "0.3800", "no_ask_dollars": "0.6200", "no_bid_dollars": "0.6000", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXTSTTOP-26", "series_ticker": "KXTSTTOP", "title": "Test League winner 2026/27", "sub_title": "", "category": "Sports",
+     "markets": [
+      {"ticker": "KXTSTTOP-26-NOR", "event_ticker": "KXTSTTOP-26", "status": "active", "title": "Northfield wins the league", "yes_sub_title": "Northfield",
+       "yes_ask_dollars": "0.3000", "yes_bid_dollars": "0.2800", "no_ask_dollars": "0.7200", "no_bid_dollars": "0.7000", "rules_primary": "...", "rules_secondary": ""}
+     ]},
+    {"event_ticker": "KXHOOPGAME-26DEC12AAABBB", "series_ticker": "KXHOOPGAME", "title": "Aaa vs Bbb", "sub_title": "", "category": "Sports",
+     "markets": [
+      {"ticker": "KXHOOPGAME-26DEC12AAABBB-AAA", "event_ticker": "KXHOOPGAME-26DEC12AAABBB", "status": "active", "title": "Aaa wins", "yes_sub_title": "Aaa",
+       "yes_ask_dollars": "0.5000", "yes_bid_dollars": "0.4800", "no_ask_dollars": "0.5200", "no_bid_dollars": "0.5000", "rules_primary": "...", "rules_secondary": ""}
+     ]}
+  ]
+}
