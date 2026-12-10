@@ -185,6 +185,22 @@ def test_classify(p_adj, p_raw, n, major, over, capped, expected):
     assert bd.classify(p_adj, p_raw, n, major, over, capped) == expected
 
 
+def test_over_price_boundary_is_the_chosen_ask_above_max_price():
+    at = legs(assemble([market(yes=0.95, bid=0.94, mid="at")]))["at yes"]
+    above = legs(assemble([market(yes=0.96, bid=0.95, mid="up")]))["up yes"]
+    assert at["class"] != "over_price" and above["class"] == "over_price"
+
+
+def test_kalshi_player_goal_legs_carry_the_own_goal_flag_polymarket_ones_do_not():
+    hist = {**HIST, HOME: [x.model_copy(update={"players": [PlayerMatch(
+        player_id="p1", name="Ann Striker", team_id=HOME, started=True, goals=1 if i < 10 else 0, assists=0)]})
+        for i, x in enumerate(HIST[HOME])]}
+    pg = dict(family=F.PLAYER_GOALS, line=0.5, player="Ann Striker", yes=0.40, bid=0.39)
+    out = legs(assemble([market(mid="pm", **pg), market(venue="kalshi", mid="ks", **pg)], hist=hist))
+    codes = {k: {f["code"] for f in out[k]["flags"]} for k in ("pm yes", "ks yes")}
+    assert "own_goal_rule" in codes["ks yes"] and "own_goal_rule" not in codes["pm yes"]
+
+
 def test_primary_league_skips_cups_and_european_matches():
     def c(i, league, comp):
         return m(i, HOME, "30", (1, 0), i).model_copy(update={"league_id": league, "competition": comp})
@@ -239,8 +255,6 @@ def test_match_file_lists_each_match_once_and_legs_reference_them(tmp_path):
     text = json.dumps(out)
     for raw in ('"players"', '"goals"', '"lineup"', '"ft_home"', '"corners_home"'):
         assert raw not in text
-    card = next(c for c in out["leagues"]["47"]["cards"] if c["label"] == "Team over 0.5 goals")
-    assert card["teams"][0] == {"team": "Northfield", "h": 19, "n": 20}
 
 
 def test_h2h_lists_each_meeting_once_newest_first():
@@ -257,12 +271,12 @@ def test_write_creates_files_and_clears_stale_ones(tmp_path):
     (tmp_path / "match").mkdir()
     (tmp_path / "match" / "old.json").write_text("{}")
     (tmp_path / "board.json").write_text("{}")   # pre-split layout
+    (tmp_path / "league").mkdir()   # league cards are no longer published
     late = FX.model_copy(update={"id": "5002", "kickoff": datetime(2026, 12, 13, 3, tzinfo=UTC)})  # 22:00 ET Dec 12
     g1, g2 = Game([market(mid="p")], FX, can_go_to_et=False), Game([market(mid="q")], late, can_go_to_et=False)
     bd.write(bd.assemble([g1, g2], HIST, set(), {}, STATUSES, NOW, NO_ALIASES), tmp_path)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["board", "league", "match", "skipped.json"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["board", "match", "skipped.json"]
     assert sorted(p.name for p in (tmp_path / "match").iterdir()) == ["5001.json", "5002.json"]
-    assert [p.name for p in (tmp_path / "league").iterdir()] == ["47.json"]
     assert sorted(p.name for p in (tmp_path / "board").iterdir()) == ["2026-12-12.json", "index.json"]
     index = json.loads((tmp_path / "board" / "index.json").read_text())
     assert [s["source"] for s in index["sources"]] == ["polymarket", "kalshi", "fotmob"]

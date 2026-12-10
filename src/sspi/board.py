@@ -26,10 +26,10 @@ from sspi.config import (
     LEAGUES,
     LOW_P,
     MAJOR_LEAGUES,
-    MODEL_VERSION,
     MAX_PRICE,
     MIN_GAMES,
     MIN_HIT_RATE,
+    MODEL_VERSION,
     OBSCURE_MIN_GAMES,
     OBSCURE_MIN_HIT_RATE,
     OPP_WEIGHT,
@@ -63,7 +63,7 @@ from sspi.matching import (
     load_leagues,
     match_player,
 )
-from sspi.models import Family, Market, Match, SourceStatus, labels
+from sspi.models import Family, Market, Match, SourceStatus
 from sspi.sources import fotmob, kalshi, polymarket
 from sspi.sources._http import Throttle
 
@@ -76,7 +76,7 @@ OLD = datetime(1900, 1, 1, tzinfo=UTC)  # no known season start: no season break
 UA = {"User-Agent": "Mozilla/5.0 (sspi refresh)"}
 NY = ZoneInfo("America/New_York")
 # shortcut: cups are told apart by name (FotMob has no cup marker, step 5); add a word when a cup slips through
-CUP = re.compile(r"cup|pokal|copa|coppa|coupe|ta[cç]a|beker|trophy|shield", re.I)
+CUP = re.compile(r"cup|pokal|copa|coppa|coupe|ta[cç]a|beker|trophy|shield", re.IGNORECASE)
 # Form tab / comparison bars (SPEC 9): (family, line, seen from the team or its opponent)
 FORM = {"scored 1+": (F.TEAM_TOTAL, 0.5, False), "conceded 1+": (F.TEAM_TOTAL, 0.5, True),
         "over 2.5": (F.TOTAL, 2.5, False), "btts": (F.BTTS, None, False),
@@ -300,11 +300,10 @@ def _skip(reason: str, ms: list[Market], label: str | None = None) -> dict:
 def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[str],
              season_start: dict[str, datetime], statuses: list[SourceStatus], now: datetime,
              aliases: dict[str, dict[str, str]]) -> dict:
-    """Games and histories -> {"board", "matches", "leagues", "skipped"} JSON-ready dicts."""
+    """Games and histories -> {"board", "matches", "skipped"} JSON-ready dicts."""
     fetched = {s.source: s.fetched_at for s in statuses}
     board_legs, board_games, matches, skipped = [], [], {}, []
     leagues_of = {t: primary_league(ms) for t, ms in hist.items()}
-    cards = defaultdict(lambda: defaultdict(dict))  # league -> card label -> team name -> (h, n)
     abbr = abbreviations({t: n for g in games if g.fixture and not g.skip
                           for t, n in ((g.fixture.home_id, g.fixture.home), (g.fixture.away_id, g.fixture.away))})
     for g in games:
@@ -389,10 +388,6 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
             details.append({**row, **extra, "contracts": [{**c, "rules": rules.setdefault(x.rules, len(rules))}
                                                  for c, (x, _) in zip(contracts, leg.contracts)],
                             "window": window, "missing": missing})
-            if kind != "player":
-                card = labels(m.family, m.period, "Team", "Opponent", m.line)[side == "no"]
-                for t, r in ((team, s.team), (opp, s.opp)) if kind == "pooled" else ((team, s.team),):
-                    cards[f.league_id][card].setdefault(names[t], (r.h, r.n))
         game = _game(g, abbr)
         board_games.append(game)
         matches[f.id] = {"game": game,
@@ -400,30 +395,21 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                          "rules": list(rules), "legs": details, "h2h": _h2h(f, hist, pos),
                          "form": {t: _form(t, hist.get(t, [])) for t in (f.home_id, f.away_id)}}
 
-    leagues = {}
-    for lid, by_card in cards.items():
-        out = []
-        for card, teams in sorted(by_card.items()):
-            top = sorted(((t, h, n) for t, (h, n) in teams.items() if n >= MIN_GAMES),
-                         key=lambda x: (-x[1] / x[2], -x[2], x[0]))[:10]
-            if top:
-                out.append({"label": card, "teams": [{"team": t, "h": h, "n": n} for t, h, n in top]})
-        leagues[lid] = {"league_id": lid, "league": LEAGUE_NAMES.get(lid), "cards": out}
-
     counts = Counter()
     for s in skipped:
         counts[s["reason"]] += s["count"]
     sources = [s.model_dump(mode="json") for s in statuses]
     return {"board": {"generated_at": now.isoformat(), "sources": sources, "games": board_games, "legs": board_legs},
-            "matches": matches, "leagues": leagues,
+            "matches": matches,
             "skipped": {"generated_at": now.isoformat(), "counts": dict(counts.most_common()), "items": skipped}}
 
 
 def write(out: dict, d: Path = Path("site/data")) -> None:
     """board/index.json (games, sources, dates) + board/{New York date}.json (legs), skipped.json,
-    match/{id}.json, league/{id}.json. Old board, match and league files are removed first."""
+    match/{id}.json. Old board and match files are removed first, and league/ (no page reads it yet, SPEC 8.2)."""
     (d / "board.json").unlink(missing_ok=True)  # pre-split layout
-    for sub in ("board", "match", "league"):
+    shutil.rmtree(d / "league", ignore_errors=True)  # league cards aren't published until the league page shows them
+    for sub in ("board", "match"):
         shutil.rmtree(d / sub, ignore_errors=True)
         (d / sub).mkdir(parents=True)
 
@@ -448,8 +434,6 @@ def write(out: dict, d: Path = Path("site/data")) -> None:
     dump(d / "skipped.json", out["skipped"])
     for i, obj in out["matches"].items():
         dump(d / "match" / f"{i}.json", obj)
-    for i, obj in out["leagues"].items():
-        dump(d / "league" / f"{i}.json", obj)
 
 
 def run(budget: int, only_leagues: set[str] | None = None, ledger_dir: Path | None = None) -> tuple[dict, dict]:

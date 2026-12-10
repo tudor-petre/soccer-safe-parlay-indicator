@@ -24,6 +24,7 @@
 - **All formulas live in the Python package**, with one exception: `web/src/pricing.ts` mirrors
   fee, cost, edge, "cheaper", the empty-book rule (`usable`) and the combo products for the live price layer and combo checker, tested against shared vectors (section 7.4).
   Filters in the browser only hide/show published legs; they never compute probabilities.
+  The browser may show h/n of published counts and colour chips by a published threshold.
 - **Publish conclusions, not source databases.** Published JSON holds legs, hit rates, hit/miss
   squares and flags, not raw FotMob responses, lineups tables or stat dumps. Raw responses
   are never committed to the public repo.

@@ -30,11 +30,11 @@ from sspi.models import Goal, Match, PlayerMatch, SourceStatus
 from sspi.sources._http import Blocked, Throttle
 
 BASE = "https://www.fotmob.com"
-_NEXT = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
+_NEXT = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.DOTALL)
 
 
 def _ts(s: str) -> datetime:
-    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return datetime.fromisoformat(s)  # 3.11+ parses "Z"
 
 
 def next_data(html: str) -> dict:
@@ -160,7 +160,7 @@ def _players(c: dict, home: str, away: str, goals: list[Goal] | None) -> list[Pl
                     for g in ps.get("stats") or [] for s in (g.get("stats") or {}).values()}
 
             # FotMob omits zero-valued keys for a player it has stats for (player sums = team totals, step 3)
-            def count(key, applies=True):
+            def count(key, applies=True, vals=vals):  # bound now; called in this iteration only
                 return int(vals.get(key) or 0) if vals and applies else None
 
             out.append(PlayerMatch(

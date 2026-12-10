@@ -182,7 +182,7 @@ def test_discover_keeps_soccer_game_drops_unmatched_events():
 def test_event_paging_follows_cursor_and_stops():
     evs = EVENTS["events"]
     h, calls = handler_for([evs[:10], evs[10:20], evs[20:]])
-    ms, st, _ = run(h)
+    ms, _st, _ = run(h)
     assert calls["events"] == 3
     assert len(ms) == len(parse())
 

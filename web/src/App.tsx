@@ -1,14 +1,14 @@
 // Main page and board table (SPEC 9, step 8). Displays published numbers only; filters hide and show
 // published legs and never compute probabilities (SPEC 3).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BoardTable } from './BoardTable'
-import { gameOf, readCombo, resolve, useDays, withCombo, withComboItems } from './combo'
+import { gameOf, nextKickoff, pastedCombo, readCombo, resolve, useDays, withCombo, withComboItems } from './combo'
 import { type ComboProps, ComboPanel, ComboSheet } from './ComboPanel'
 import {
   type Day, type Filters, type Game, type Index, type Leg, type Thresholds, type View,
-  FALLBACK_THRESHOLDS, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, priceTime, rank, visible,
+  FALLBACK_THRESHOLDS, chosen, clampFilters, crossLeague, defaultFilters, etTime, featured, leagueName, pairColours, priceTime, rank, visible,
 } from './board'
-import { getJson } from './data'
+import { getJson, loadJson } from './data'
 import { type LiveLeg, applyLive, liveItems, useLivePrices } from './live'
 import { MatchPage } from './MatchPage'
 import { Empty, GamesView, HiddenNote, LeaguePage, SkippedPage } from './pages'
@@ -58,7 +58,7 @@ export default function App() {
 
   useEffect(() => {
     if (!date) return
-    getJson<Day>(`data/board/${date}.json`)
+    loadJson<Day>(`data/board/${date}.json`)  // shared with the combo's day files: fetched once
       .then((d) => setLoaded({ date, day: d }))
       .catch((e: Error) => setLoaded({ date, error: e.message }))
   }, [date])
@@ -88,19 +88,31 @@ export default function App() {
   const keys = useMemo(() => [...ticked], [ticked])
   const comboDates = useMemo(() => keys.map((k) => games.get(gameOf(k))?.date).filter((d): d is string => !!d), [keys, games])
   const days = useDays(comboDates)
-  // shortcut: kickoff is judged at page open; a leg that kicks off later stays until reload (the live queue skips it)
-  const [now] = useState(() => Date.now())
+  // a ticked leg drops out when its match kicks off: re-check at the next kickoff, and when the tab shows again
+  // (background-tab timers are throttled)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const next = nextKickoff(keys, games, now)
+    const id = next === null ? undefined : setTimeout(() => setNow(Date.now()), next - Date.now() + 1000)
+    const onShow = () => { if (document.visibilityState === 'visible') setNow(Date.now()) }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { clearTimeout(id); document.removeEventListener('visibilitychange', onShow) }
+  }, [keys, games, now])
   const res = useMemo(() => resolve(keys, index ? games : null, days, now), [keys, index, games, days, now])
   const items = useMemo(() => withComboItems(liveItems(scope), keys, games, now), [scope, keys, games, now])
   const live = useLivePrices(items)
   const dayLegs = useMemo(() => applyLive(day?.legs ?? [], live.state, t.MAX_PRICE), [day, live.state, t])
   const comboLegs = useMemo(() => applyLive(res.legs, live.state, t.MAX_PRICE), [res.legs, live.state, t])
 
+  const written = useRef<string | null>(null)  // the hash as the app last left it
   useEffect(() => {  // keep `combo=` on whatever route is open, dropped keys left out; replaceState keeps history.state
+    const pasted = pastedCombo(location.hash, written.current, keys)
+    if (pasted) { setTicked(new Set(pasted)); return }  // another combo link opened in this tab replaces the ticks
     const gone = new Set(res.dropped.map((d) => d.key))
     const want = withCombo(location.hash, keys.filter((k) => !gone.has(k)))
     if (want !== (location.hash || '#/') && !(want === '#/' && !location.hash)) history.replaceState(history.state, '', want)
-  })
+    written.current = location.hash
+  }, [keys, res, route])  // route is parsed afresh from every hash change, so this runs on each one
   const onTick = (k: string) => setTicked((s) => toggle(s, k))
   const comboProps: ComboProps = {
     legs: comboLegs, games, t, pending: res.pending.length, errors: res.errors, dropped: res.dropped,
@@ -135,7 +147,13 @@ export default function App() {
         <LiveBar items={items} state={live.state} legs={day.legs} games={games} onRefresh={live.refresh} />
       )}
       {route.page === 'skipped' && <SkippedPage />}
-      {route.page === 'match' && (
+      {route.page !== 'skipped' && !index && (
+        <main className="rounded-3xl bg-card p-4">
+          <Empty>{indexError ? 'Games could not be loaded, so nothing is shown in their place. Try again after the next refresh.'
+            : 'Loading games…'}</Empty>
+        </main>
+      )}
+      {route.page === 'match' && index && (
         <MatchPage id={route.id} tab={route.tab} leg={route.leg} indexGame={games.get(route.id)} t={t} ticked={ticked}
                    onTick={onTick} live={live.state} items={items} onRefresh={live.refresh} />
       )}
@@ -309,7 +327,7 @@ function Featured({ leg, game, t }: { leg: (Leg & LiveLeg) | null; game?: Game; 
             <RateChip h={leg.team_h} n={leg.team_n} strong={t.MIN_HIT_RATE} title="hits / games" />
             <span className="text-xs text-dim">p {Math.round(leg.p_adj * 100)}%</span>
             <span className="text-xs text-dim">
-              ask {Math.round((leg.contracts[leg.best].ask ?? 0) * 100)}¢, {priceTime(leg.contracts[leg.best])} ET
+              ask {Math.round((chosen(leg)!.ask ?? 0) * 100)}¢, {priceTime(chosen(leg)!)} ET
             </span>
             <LiveTags leg={leg} full />
           </div>

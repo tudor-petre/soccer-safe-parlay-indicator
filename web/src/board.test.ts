@@ -1,6 +1,6 @@
 // Synthetic legs only (SPEC 3).
 import { expect, test } from 'vitest'
-import { FALLBACK_THRESHOLDS as T, bestEdge, clampFilters, defaultFilters, featured, hue, pairColours, rank, visible, type Leg } from './board'
+import { FALLBACK_THRESHOLDS as T, ask, bestEdge, clampFilters, defaultFilters, featured, hue, pairColours, rank, visible, type Leg } from './board'
 
 const CROSS = { level: 'orange', code: 'different_leagues', text: 'records from different leagues: A vs B' }
 
@@ -28,6 +28,13 @@ test('rank: cross-league and longshot legs sort below the rest, each part by edg
 test('rank: p_adj exactly at LOW_P is not a longshot', () => {
   expect(rank([leg('a', { p_adj: 0.2, edge_adj: 0 }), leg('b', { edge_adj: 0.1, p_adj: 0.19 })], T).map((l) => l.key))
     .toEqual(['a', 'b'])
+})
+
+test('a thin leg with no usable price (best and edges null) ranks last, has no ask and is never featured', () => {
+  const thin = leg('thin', { class: 'safe', best: null, edge_adj: null, edge_raw: null })
+  expect(rank([thin, leg('neg', { edge_adj: -0.3 }), leg('pos')], T).map((l) => l.key)).toEqual(['pos', 'neg', 'thin'])
+  expect(ask(thin)).toBeNull()
+  expect(featured([thin], T)).toBeNull()
 })
 
 test('visible: Safe shows safe only, Risky adds risky; thin and over_price never show', () => {

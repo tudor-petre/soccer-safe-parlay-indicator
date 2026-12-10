@@ -101,7 +101,7 @@ def usable(ask: float | None, spread: float | None) -> bool:
 def cheaper(costs: dict[str, float | None], tol: float = CHEAPER_TOL) -> list[str]:
     """Keys of the contracts whose all-in cost is within `tol` of the lowest, in input order.
     Missing (None/NaN) costs are ignored; [] when there is none."""
-    ok = {k: c for k, c in costs.items() if c is not None and c == c}
+    ok = {k: c for k, c in costs.items() if c is not None and not math.isnan(c)}  # None first, so isnan sees a number
     if not ok:
         return []
     lo = min(ok.values())

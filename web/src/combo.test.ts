@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { FALLBACK_THRESHOLDS as T, type Day, type Game, type Leg } from './board'
-import { ORDER, check, readCombo, resolve, tags, withCombo, withComboItems } from './combo'
+import { ORDER, check, nextKickoff, pastedCombo, readCombo, resolve, tags, withCombo, withComboItems } from './combo'
 import { ComboPanel } from './ComboPanel'
 import { type LiveState, applyLive, liveItems } from './live'
 import { combo } from './pricing'
@@ -151,4 +151,24 @@ test('games of ticked legs join the live queue (another date too), deduped, kick
   expect(items.map((i) => i.id)).toEqual(['1', '9'])
   expect(items[1]).toEqual({ id: '9', slug: 'slug-9', kickoff: '2026-12-13T15:00:00Z' })
   expect(withComboItems(view, [], games, NOW)).toBe(view)
+})
+
+test('pasted combo link: a new hash with other combo keys replaces the ticks; in-app links and our own writes do not', () => {
+  const mine = withCombo('#/', ['1|a', '2|b'])
+  expect(pastedCombo(mine, mine, ['1|a', '2|b'])).toBeNull()  // the hash the app wrote
+  expect(pastedCombo('#/match/1', mine, ['1|a', '2|b'])).toBeNull()  // in-app link: ticks kept
+  expect(pastedCombo('#/?combo=2%7Cb,1%7Ca', mine + 'x', ['1|a', '2|b'])).toBeNull()  // same keys, other order
+  expect(pastedCombo(withCombo('#/skipped', ['3|c']), mine, ['1|a', '2|b'])).toEqual(['3|c'])
+  expect(pastedCombo('#/?combo=', mine, ['1|a'])).toEqual([])  // an empty combo link clears them
+})
+
+test('nextKickoff: the soonest ticked kickoff still ahead, so the combo re-checks when it passes', () => {
+  const games = new Map([['1', game('1', { kickoff: '2026-12-12T15:00:00Z' })], ['2', game('2', { kickoff: '2026-12-12T13:00:00Z' })],
+    ['3', game('3', { kickoff: '2026-12-12T11:00:00Z' })]])
+  expect(nextKickoff(['1|a', '2|a', '3|a', '9|a'], games, NOW)).toBe(Date.parse('2026-12-12T13:00:00Z'))
+  expect(nextKickoff(['3|a'], games, NOW)).toBeNull()
+  // once that kickoff passes, resolve drops the leg
+  const day: Day = { date: '2026-12-12', generated_at: SNAP, legs: [leg('2|a')] }
+  expect(resolve(['2|a'], games, { '2026-12-12': { day } }, Date.parse('2026-12-12T13:00:01Z')).dropped)
+    .toEqual([{ key: '2|a', reason: 'kicked off' }])
 })

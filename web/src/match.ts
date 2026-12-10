@@ -10,7 +10,7 @@ export type Row = {
 export type Window = { refs: [number, number][]; hits: boolean[]; values?: string[] }
 export type DetailContract = Contract & { market_id?: string; label?: string; bid: number | null; fee: number | null; cost: number | null; rules?: number }
 export type DetailLeg = Omit<Leg, 'contracts'> & {
-  family: string; period: string | null; line: number | null; side: string; edge_raw?: number
+  family: string; period: string | null; line: number | null; side: string; edge_raw?: number | null
   contracts: DetailContract[]
   window: { team: Window; opp?: Window }; missing: Record<string, number>
   components?: { team_s: number; opp_s: number; w: number }

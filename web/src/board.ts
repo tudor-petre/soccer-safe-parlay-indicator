@@ -24,16 +24,16 @@ export type Leg = {
   key: string; game: string; league: string; kickoff: string; label: string; kind: 'team' | 'pooled' | 'player'
   team: string | null; team_id: string | null; player: string | null; class: string
   p_adj: number; p_raw: number; n: number; team_h: number; team_n: number; opp_h: number | null; opp_n: number | null
-  streak: number; last10: boolean[]; season_break: number | null; edge_adj: number; edge_raw?: number
-  // shortcut: best and edge_adj are null on thin legs with no usable price (SPEC 6.2). visible() never shows thin
-  // legs, and the two ways to reach one (resolve, LegDetail) check unpriced(); widen the types if more appear
-  best: number; contracts: Contract[]; flags: Flag[]; flag: string | null
+  streak: number; last10: boolean[]; season_break: number | null
+  // null on a thin leg with no usable price (SPEC 6.2): no chosen contract, no edge
+  edge_adj: number | null; edge_raw?: number | null; best: number | null
+  contracts: Contract[]; flags: Flag[]; flag: string | null
 }
 export type Day = { date: string; generated_at: string; legs: Leg[] }
 export type View = 'safe' | 'risky'
 export type Filters = { safeP: number; minHit: number; minGames: number; maxPrice: number }
 
-// Used only while the deployed index.json predates these fields (mirror of src/sspi/config.py).
+// Pre-load placeholder for hooks only, never rendered: every view waits for index.json's own thresholds.
 export const FALLBACK_THRESHOLDS: Thresholds = { SAFE_P_MIN: 0.75, MIN_HIT_RATE: 0.8, MIN_GAMES: 8, MAX_PRICE: 0.95, LOW_P: 0.2 }
 
 export const leagueName = (g: Pick<Game, 'league' | 'league_id'>) => g.league ?? `League ${g.league_id}`
@@ -48,13 +48,18 @@ export const demotedReason = (l: Leg, t: Thresholds) =>
 /** Edge ranking for every edge-ranked view: comparable legs by edge, then cross-league and longshot legs by edge. */
 export function rank(legs: Leg[], t: Thresholds): Leg[] {
   return [...legs].sort((a, b) =>
-    Number(demoted(a, t)) - Number(demoted(b, t)) || b.edge_adj - a.edge_adj || a.key.localeCompare(b.key))
+    Number(demoted(a, t)) - Number(demoted(b, t)) || Number(a.edge_adj === null) - Number(b.edge_adj === null) ||
+    (b.edge_adj ?? 0) - (a.edge_adj ?? 0) || a.key.localeCompare(b.key))
 }
 
 /** A published leg with no chosen contract: every ask is an empty book (SPEC 6.2), class thin. */
-export const unpriced = (l: Leg) => (l.best as number | null) === null
+export const unpriced = (l: Leg) => l.best === null
 
-export const ask = (l: Leg) => l.contracts[l.best]?.ask ?? null
+/** The leg's chosen contract (cheapest usable all-in), or null on a thin leg with no usable price. */
+export const chosen = <C extends Contract>(l: { best: number | null; contracts: C[] }): C | null =>
+  l.best === null ? null : l.contracts[l.best] ?? null
+
+export const ask = (l: Leg) => chosen(l)?.ask ?? null
 
 /** Filters may only tighten the published thresholds (owner): each value is clamped to its published bound. */
 export function clampFilters(f: Filters, t: Thresholds): Filters {
@@ -88,7 +93,7 @@ export function visible(legs: Leg[], view: View, filters: Filters, t: Thresholds
 export const serious = (l: Leg) => l.flags.some((f) => f.level === 'orange' || f.level === 'red')
 
 export function featured(legs: Leg[], t: Thresholds): Leg | null {
-  return rank(legs.filter((l) => l.class === 'safe' && !serious(l) && l.edge_adj > 0), t)[0] ?? null
+  return rank(legs.filter((l) => l.class === 'safe' && !serious(l) && l.edge_adj !== null && l.edge_adj > 0), t)[0] ?? null
 }
 
 /** A game row's best edge, with Featured's flag rule: the first ranked leg without an orange or red flag. If every

@@ -19,4 +19,14 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+# throwaway S1–S8 spike scripts, kept unchanged as the evidence for docs/DATA_SOURCES.md
+extend-exclude = ["scripts/spike"]
+line-length = 120  # the codebase style; E501 itself is not enabled
+
+[tool.ruff.lint]
+# C408: dict(key=...) reads as keyword arguments in the record builders; a literal rewrite catches no bug
+extend-ignore = ["C408"]

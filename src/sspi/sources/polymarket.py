@@ -46,7 +46,7 @@ TEAM_REQUIRED = {F.WINNER, F.SPREAD, F.TEAM_TOTAL, F.FIRST_TO_SCORE}
 
 
 def _ts(s: str) -> datetime:
-    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return datetime.fromisoformat(s)  # 3.11+ parses "Z"
 
 
 def _price(q: dict | None) -> float | None:

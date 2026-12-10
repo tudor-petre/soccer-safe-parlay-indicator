@@ -184,7 +184,7 @@ def test_window_excludes_kicked_off_closed_and_far_games():
         listed("soon", iso(NOW + timedelta(hours=2))),
         listed("edge", iso(NOW + timedelta(days=7))),
     ]
-    ms, st, _ = run(lambda req: httpx.Response(200, json={"events": evs}))
+    ms, _st, _ = run(lambda req: httpx.Response(200, json={"events": evs}))
     assert {m.game_id for m in ms} == {"soon", "edge"}
     assert all(m.kickoff.tzinfo == UTC for m in ms)
 
@@ -199,7 +199,7 @@ def test_slug_call_only_when_more_markets_exist():
         evs = [listed("small", iso(NOW + timedelta(days=1))), listed("tst-nor-sou-2026-12-12", iso(NOW + timedelta(days=2)), full=True)]
         return httpx.Response(200, json={"events": evs})
 
-    ms, st, _ = run(handler)
+    ms, _st, _ = run(handler)
     assert paths.count("/v1/events/slug/tst-nor-sou-2026-12-12") == 1
     assert len([p for p in paths if p.startswith("/v1/")]) == 1
     assert sum(m.game_id == "small" for m in ms) == 1

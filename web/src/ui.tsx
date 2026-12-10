@@ -16,12 +16,12 @@ export function Badge({ abbr, colour, title }: { abbr: string; colour: string; t
 const sign = (x: number, d = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`
 
 /** Edge in cents per $1 contract, sign always written; greyed with a reason when it doesn't compare. */
-export function EdgeChip({ edge, muted }: { edge: number; muted?: string | null }) {
-  const tone = muted ? 'bg-raised text-dim' : edge >= 0 ? 'bg-good text-white' : 'bg-bad text-white'
+export function EdgeChip({ edge, muted }: { edge: number | null; muted?: string | null }) {
+  const tone = muted || edge === null ? 'bg-raised text-dim' : edge >= 0 ? 'bg-good text-white' : 'bg-bad text-white'
   return (
-    <span title={muted ?? `edge ${sign(edge * 100)}¢ per $1 contract`}
+    <span title={edge === null ? 'no usable price, so no edge' : muted ?? `edge ${sign(edge * 100)}¢ per $1 contract`}
           className={`inline-block min-w-14 rounded-md px-1.5 py-0.5 text-center text-xs font-semibold ${tone}`}>
-      {sign(edge * 100)}¢
+      {edge === null ? '—' : `${sign(edge * 100)}¢`}
     </span>
   )
 }

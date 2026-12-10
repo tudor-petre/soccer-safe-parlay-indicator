@@ -150,7 +150,7 @@ export function applyLive<L extends Leg>(legs: L[], st: LiveState, maxPrice: num
     if (p.best === null) return p.no_usable_price ? { ...l, no_usable_live: true } : { ...l, no_live_ask: true }
     const chosen = cs[p.best]
     const stale = !chosen.live && Date.parse(g.at) - Date.parse(chosen.fetched_at) > STALE_MS
-    return { ...l, contracts: cs as L['contracts'], best: p.best, edge_adj: p.edge_adj!, edge_raw: p.edge_raw!, above_max: p.above_max, stale }
+    return { ...l, contracts: cs as L['contracts'], best: p.best, edge_adj: p.edge_adj, edge_raw: p.edge_raw, above_max: p.above_max, stale }
   })
 }
 

@@ -1,7 +1,7 @@
 // Combo checker (SPEC 10, step 11): which ticked legs are in the combo, whether it can be computed, and its
 // warnings. Selection and wording only: every number comes from pricing.combo (checked against Python vectors).
 import { useEffect, useState } from 'react'
-import { type Day, type Game, type Leg, type Thresholds, crossLeague, longshot, unpriced } from './board'
+import { type Day, type Game, type Leg, type Thresholds, chosen, crossLeague, longshot, unpriced } from './board'
 import { loadJson } from './data'
 import type { Item, LiveLeg } from './live'
 import { type ComboNumbers, combo } from './pricing'
@@ -23,6 +23,21 @@ export function withCombo(hash: string, keys: string[]): string {
   const combo = keys.length ? `combo=${keys.map(encodeURIComponent).join(',')}` : ''
   const qs = [rest, combo].filter(Boolean).join('&')
   return qs ? `${path}?${qs}` : path
+}
+
+/** A combo link opened in this tab (pasted, or back/forward): the hash isn't the one the app last wrote and carries
+ * `combo=` with other keys. Returns its keys, which replace the ticks; null otherwise. In-app links carry no `combo=`,
+ * so they keep the ticks (the app writes them back onto the new hash). */
+export function pastedCombo(hash: string, written: string | null, keys: string[]): string[] | null {
+  if (hash === written || !/[?&]combo=/.test(hash)) return null
+  const got = readCombo(hash)
+  return got.length === keys.length && got.every((k) => keys.includes(k)) ? null : got
+}
+
+/** The next kickoff (ms) among the ticked legs' games after `now`, or null: the combo re-checks then (SPEC 10). */
+export function nextKickoff(keys: string[], games: Map<string, Game>, now: number): number | null {
+  const ks = keys.map((k) => Date.parse(games.get(gameOf(k))?.kickoff ?? '')).filter((t) => t > now)
+  return ks.length ? Math.min(...ks) : null
 }
 
 /** A leg key starts with its game id (matching.outcome_key). */
@@ -121,10 +136,10 @@ export function check(legs: (Leg & LiveLeg)[], games: Map<string, Game>, t: Thre
   const count = new Map<string, number>()
   for (const l of legs) count.set(l.game, (count.get(l.game) ?? 0) + 1)
   const refused = [...count].filter(([, n]) => n > 1).map(([id]) => matchName(id, games))
-  const chosen = legs.map((l) => ({ l, c: l.contracts[l.best] }))
-  const priced = chosen.every(({ c }) => c?.ask != null && c.cost != null)
+  const picked = legs.map((l) => ({ l, c: chosen(l) }))
+  const priced = picked.every(({ c }) => c?.ask != null && c.cost != null)
   const numbers = refused.length || !legs.length || !priced ? null
-    : combo(chosen.map(({ l, c }) => ({ p_adj: l.p_adj, ask: c.ask!, spread: c.spread, cost: c.cost! })))
+    : combo(picked.map(({ l, c }) => ({ p_adj: l.p_adj, ask: c!.ask!, spread: c!.spread, cost: c!.cost! })))
   return {
     tags: byLeg, worst, refused, numbers,
     notComparable: all.has('cross_league') || all.has('longshot'),

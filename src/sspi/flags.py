@@ -26,8 +26,8 @@ def flags(*, kickoff: datetime, n: int, spread: float | None, last_played: list[
     if edge is not None and round(edge, 9) > BIG_EDGE:
         out.append(("orange", "big_edge", f"unusually large edge {edge:+.2f}, likely a model gap"))
     if team_raw is not None and opp_raw is not None and round(abs(team_raw - opp_raw), 9) >= OPP_DISAGREE:
-        out.append(("orange", "opp_disagree", f"team {_pct(team_raw)} vs opponent mirror {_pct(opp_raw)}: "
-                                              "the blend hides a conflict"))
+        out.append(("orange", "opp_disagree", (f"team {_pct(team_raw)} vs opponent mirror {_pct(opp_raw)}: "
+                                               "the blend hides a conflict")))
     if any(kickoff - t <= timedelta(days=CONGESTION_DAYS) for t in last_played):
         days = min((kickoff - t) for t in last_played).total_seconds() / 86400
         out.append(("yellow", "congestion", f"played {days:.1f} days before kickoff"))

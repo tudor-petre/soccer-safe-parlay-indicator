@@ -1,7 +1,7 @@
 // Ranked leg table (SPEC 9), virtualized: Risky can exceed 2,000 rows. Fixed row height, so only the rows
 // in view (plus a few) are rendered.
 import { useState } from 'react'
-import { type Game, type Leg, type Thresholds, ask, demotedReason, etTime, pairColours } from './board'
+import { type Game, type Leg, type Thresholds, ask, chosen, demotedReason, etTime, pairColours } from './board'
 import { legHref } from './route'
 import { initials, venueName } from './site'
 import type { LiveLeg } from './live'
@@ -65,7 +65,7 @@ export function BoardTable({ legs, games, t, ticked, onTick }: {
         <div className="relative" style={{ height: legs.length * ROW }}>
           {legs.slice(first, last).map((l, j) => {
             const i = first + j
-            const c = l.contracts[l.best]
+            const c = chosen(l)!  // visible() never passes a thin leg
             const risky = l.class === 'risky'
             return (
               <div key={l.key} role="row" aria-rowindex={i + 2} style={{ top: i * ROW, height: ROW }}

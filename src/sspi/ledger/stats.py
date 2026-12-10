@@ -112,7 +112,7 @@ def _line(name: str, g: dict) -> str:
     if not g["n"]:
         return f"  {name}: no graded legs ({g['ungraded']} ungraded, {g['voids']} void)"
     ci = g["yield_ci95"]
-    z = lambda x: "n/a" if x is None else f"{x:+.2f}"  # noqa: E731
+    z = lambda x: "n/a" if x is None else f"{x:+.2f}"
     return (f"  {name}: n {g['n']} ({g['n_matches']} matches), wins {g['wins']}, sum c {g['sum_c']:.2f}, "
             f"yield {g['yield']:+.1%} [{ci[0]:+.1%}, {ci[1]:+.1%}], z {z(g['z_cluster'])} clustered / "
             f"{z(g['z_naive'])} naive; {g['voids']} void, {g['ungraded']} ungraded")
@@ -120,8 +120,8 @@ def _line(name: str, g: dict) -> str:
 
 def text(summary: dict) -> list[str]:
     v = summary["versions"].get(MODEL_VERSION)
-    out = [f"ledger model {MODEL_VERSION}: {summary['rows']} legs in all versions; "
-           "yield = one contract per leg (stake c, payout 1)"]
+    out = [(f"ledger model {MODEL_VERSION}: {summary['rows']} legs in all versions; "
+            "yield = one contract per leg (stake c, payout 1)")]
     if v:
         out.append(_line(f"all legs (baseline, {v['thin_excluded']} thin left out)", v["all_legs"]))
         out += [_line(c, g) for c, g in v["by_class"].items()]

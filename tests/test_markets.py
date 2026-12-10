@@ -113,6 +113,15 @@ def test_extra_time_match_uses_regulation_score_from_goal_events():
     assert mk.hit(F.TEAM_TOTAL, "full", ET, A, 1.5) is False   # A 1 in regulation
 
 
+def test_extra_time_match_credits_own_goals_in_regulation_and_drops_extra_time_ones():
+    # A 30', own goal by an A player credited to B at 90+3 (regulation: 1-1), own goal credited to A at 100' (ET)
+    m = match("eo", ft=(2, 1), ht=(1, 0), et=True,
+              goals=[g(30, A), g(90, B, added=3, own=True, scorer="a5"), g(100, A, own=True, scorer="b4")])
+    assert mk.hit(F.DRAW, "full", m, None, None) is True           # 1-1 after 90, the 100' own goal left out
+    assert mk.hit(F.TEAM_TOTAL, "full", m, B, 0.5) is True         # B credited with the 90+3 own goal
+    assert mk.hit(F.TEAM_TOTAL, "full", m, A, 1.5) is False        # A 1 in regulation, not 2
+
+
 def test_extra_time_match_without_goal_events_is_missing():
     m = match("x", ft=(2, 1), ht=(1, 0), goals=None, et=True)
     with pytest.raises(mk.Missing, match="regulation score"):

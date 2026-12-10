@@ -73,7 +73,7 @@ print(f"fetched {r.fetched}, cached hits {r.cached}, budget left {r.budget_left}
       f"blocked {r.blocked}, incomplete teams {len(r.incomplete)}")
 print("team  window  complete  HT  goals  corners  corners+ET  players  player-stats  ET-matches")
 for team, ms in r.histories.items():
-    n = lambda f: sum(1 for m in ms if f(m))  # noqa: E731
+    n = lambda f, ms=ms: sum(1 for m in ms if f(m))
     print(f"{team:>6} {len(ms):6} {team not in r.incomplete!s:>9} {n(lambda m: m.ht_home is not None):3} "
           f"{n(lambda m: m.goals is not None):6} {n(lambda m: m.corners_home is not None):8} "
           f"{n(lambda m: m.corners_incl_et_home is not None):10} {n(lambda m: m.players):8} "

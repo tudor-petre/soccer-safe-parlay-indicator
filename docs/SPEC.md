@@ -95,7 +95,8 @@ What's different from the NBA/NFL apps:
   normalized (accents, "FC", "CF", punctuation, case) but never fuzzy-matched. Ambiguous = no match.
 - **All formulas live in the Python package**, with one exception: `web/src/pricing.ts` mirrors
   fee, cost, edge, "cheaper" and the empty-book rule for the live price layer, tested against shared vectors (section 7.4).
-  Filters in the browser only hide/show published legs; they never compute probabilities.
+  Filters in the browser only hide/show published legs; they never compute probabilities. The browser may show
+  h/n of published counts (a raw hit rate, a Stats-tab share) and colour chips by a published threshold (owner, step 12).
 - **Publish conclusions, not source databases.** Published JSON holds legs, hit rates, hit/miss
   squares and flags, not raw FotMob responses, lineups tables or stat dumps. Raw responses
   are never committed to the public repo.
@@ -316,8 +317,8 @@ sends a leg with no ask anywhere to Skipped), a NO side only with the venue's NO
 All contracts with the same key become one leg; its price is the **cheapest all-in cost** among them
 (7.3 `cheaper()` extended to n contracts), and the leg detail lists every equivalent contract with
 its venue, side and ask. Equivalence is decided only from parsed market type, period, team and
-line, never from titles alone. A contract whose equivalence can't be decided stays a separate leg
-and gets a grey flag.
+line, never from titles alone. A contract whose equivalence can't be decided stays a separate leg (no flag: keys
+are always decided from parsed fields, so there is nothing left to flag; owner, step 12).
 
 ### 6.5 Matching games, teams and players (step 5, owner's rules)
 Deterministic, never similarity-based (`matching.py`). Names are normalized: accents folded (incl. ø ł æ ı), case,
@@ -427,7 +428,9 @@ The complement rule only applies where a complement can be published: **player l
 one-sided formula above for every $h/n$ (`shrink_one_sided`), so a low-rate player leg is not pulled up.
 **Open items for v2:** rates in 0.2–0.8 are not shrunk at all ($m' = h/n$ there, so $s = h/n$); and the fixed
 0.8/0.2 prior should become market-specific base rates, since longshot spreads and totals are over-pulled today
-(pulled up toward 0.2 regardless of how rarely that market hits).
+(pulled up toward 0.2 regardless of how rarely that market hits). Also open: should pooled legs be capped by
+`different_leagues`? On 2026-12-10 (a European night) all 616 legs meeting the safe numbers carried it, so the Safe
+view and Featured were empty; decide from the ledger (owner, step 12).
 
 **Opponent adjustment** (Claude's call, accepted by the owner). Why: a team's own history ignores who
 it plays, while the venue price does not. Ranking a team-only probability by edge would push to the
@@ -487,7 +490,7 @@ One flag icon per leg, coloured by its most serious flag (as NBA):
   more likely a model gap than a mispriced market.
 - **Yellow:** fixture congestion (team played ≤ 3 days ago, `CONGESTION_DAYS`), wide spread
   (`WIDE_SPREAD`), or small sample (n < 10, `SMALL_SAMPLE`).
-- **Grey:** home/away split differs by > 20 points (`HOME_AWAY_SPLIT`), an equivalence that couldn't be decided (6.4),
+- **Grey:** home/away split differs by > 20 points (`HOME_AWAY_SPLIT`),
   Kalshi own-goal rule not stated (7.2), a flag that couldn't be computed, or no usable price (6.2; it replaces the
   wide-spread flag, since such a leg has no chosen contract).
 
@@ -500,7 +503,7 @@ GitHub repo (public)
 ├── web/                 React + Vite + TypeScript + Tailwind static site
 └── .github/workflows/
     ├── refresh.yml      schedule (every 20 min) + push to main (not docs/markdown) + manual
-    └── ci.yml           pytest + frontend tests on pull requests
+    └── ci.yml           ruff + pytest, tsc + oxlint + Vitest, on pushes to main and pull requests
 ```
 
 ### 8.2 refresh.yml (one job, `concurrency: refresh` without cancelling a run in progress, 35-min timeout)
@@ -517,8 +520,8 @@ Every 20 minutes (owner, step 7: one run is ~20 min, ~5 min discovery + ~13 min 
 4. **Compute** hit rates, $p_{\text{adj}}$ (opponent-adjusted, 7.3), snapshot edges, flags.
 5. **Write** `site/data/board/index.json` (games, sources status, dates) and `site/data/board/{New York date}.json`
    (that day's legs, snapshot prices with timestamp) (owner, step 6: split for size),
-   `site/data/match/{id}.json` (per-match legs, form squares, comparison bars),
-   `site/data/league/{id}.json` (league cards), `site/data/skipped.json`.
+   `site/data/match/{id}.json` (per-match legs, form squares, comparison bars), `site/data/skipped.json`.
+   League cards (`league/{id}.json`) aren't published until the league page shows them (owner, step 12).
 6. **Build** the web app (Vite copies `site/data` into the build) and **deploy** it as a Pages artifact (8.4).
 - **Early skip** (owner, step 7): the FotMob fill (step 3) is skipped when no mapped game kicks off in the next 36 h
   **and** every team in the discovered mapped games has a complete history (`board.fill_needed`, checked by a
@@ -698,11 +701,13 @@ A calculator, not a recommendation: no fair multiplier, no EV against a quoted m
 disclaimer stays visible in the panel.
 - **Inputs:** legs ticked on any table, keyed by canonical outcome key (6.4), at their current price as on the board
   (live or snapshot). Ticks live in the URL hash (`combo=key1,key2`, keys URI-encoded, on any route), so a combo
-  survives reload and can be shared. A key whose game is no longer in `index.json`, has kicked off (judged at page
-  open), or is missing from its day file is dropped with a note; a key whose day file failed to load stays with the
-  error. Day files of other dates load for their ticked legs.
+  survives reload and can be shared. Opening another combo link in the same tab (pasted, or back/forward) replaces
+  the ticks; in-app links keep them (step 12). A key whose game is no longer in `index.json`, has kicked off (checked
+  at each kickoff of a ticked game and when the tab shows again, without a reload; step 12), or is missing from its
+  day file is dropped with a note; a key whose day file failed to load stays with the error. Day files of other dates
+  load for their ticked legs.
 - **Live prices:** games of ticked legs that haven't kicked off join the live queue after the view's games (same
-  rules as 8.3, deduplicated). A combo leg priced from a snapshot shows "snapshot HH:MM".
+  rules as 8.3, deduplicated). Each combo leg shows its price time, "live HH:MM" or "snapshot HH:MM".
 - **Same match:** two or more ticked legs from one match → nothing is computed: "legs from the same match are
   correlated; combined probability not computed", naming the match.
 - **Different matches only** (`analytics.combo`, mirrored in `pricing.ts`, vectors in `tests/vectors/pricing.json`),
@@ -845,4 +850,9 @@ Polymarket and a Kalshi game that each match the same fixture; the can-go-to-ext
    "stale price" tag; Board capped at 30 games; checked at 1440 px with one real live fetch.)
 11. Combo checker. (Built 2026-12-09: section 10 rewritten to the owner's brief: hash-persisted ticks, same-match
    refusal, no fair multiplier, fee compounding; combo games join the live queue; checked at 1440 and 390 px.)
-12. Audit against this doc; screenshot check at 1440 px.
+12. Audit against this doc; screenshot check at 1440 px. (Done 2026-12-10: null `best`/edges typed in the web app;
+   ruff pinned and, with tsc and oxlint, run in CI; favicon 404 removed; pasted combo links replace the ticks and a
+   ticked leg drops out at kickoff without a reload; index loading/error states on every route; day file fetched once;
+   league cards no longer published; the undecided-equivalence flag dropped from 7.5. Tests added for the over_price
+   boundary, extra-time own goals and the Kalshi own-goal flag. Checked at 1440 and 390 px with Playwright on live
+   data, incl. a 30-game live queue. No model change.)

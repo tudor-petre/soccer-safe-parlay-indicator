@@ -1,7 +1,7 @@
 // Combo checker panel (SPEC 10, step 11). A calculator, not a recommendation: no fair multiplier, no sizing.
 // Numbers come from combo.check -> pricing.combo; this file only lays them out.
 import { useState } from 'react'
-import { type Game, type Leg, type Thresholds, priceTime } from './board'
+import { type Game, type Leg, type Thresholds, chosen, priceTime } from './board'
 import { type Check, type Tag, TAG_TEXT, check } from './combo'
 import type { LiveLeg } from './live'
 import { legHref } from './route'
@@ -47,7 +47,7 @@ export function ComboPanel(p: ComboProps) {
         <ul className="flex flex-col gap-2">
           {p.legs.map((l) => {
             const g = p.games.get(l.game)
-            const k = l.contracts[l.best]
+            const k = chosen(l)
             return (
               <li key={l.key} className="rounded-2xl bg-raised px-3 py-2">
                 <div className="flex items-start gap-2">
@@ -62,7 +62,7 @@ export function ComboPanel(p: ComboProps) {
                   <span>p {pct(l.p_adj)}</span>
                   {k?.ask != null && <span>ask {cents(k.ask)}</span>}
                   <EdgeChip edge={l.edge_adj} />
-                  {k && !k.live && <span className="whitespace-nowrap rounded-md bg-card px-1.5 py-0.5 font-semibold">{priceTime(k)} ET</span>}
+                  {k && <span className={`whitespace-nowrap rounded-md bg-card px-1.5 py-0.5 font-semibold ${k.live ? 'text-good' : ''}`}>{priceTime(k)} ET</span>}
                   {c.tags[l.key].map((tg) => <TagChip key={tg} tag={tg} />)}
                 </div>
               </li>
