@@ -1,13 +1,37 @@
 # Operations
 
-The site is rebuilt by `.github/workflows/refresh.yml` (SPEC 8.2): every 20 minutes, on every push to `main` that
-changes more than docs or Markdown, and by hand. One run is about 20 minutes. Runs never overlap: a new one waits for
+The site is rebuilt by `.github/workflows/refresh.yml` (SPEC 8.2): every 20 minutes (by the schedule, or by the
+self-chain below while the schedule doesn't fire), on every push to `main` that changes more than docs or Markdown,
+and by hand. One run is about 20 minutes. Runs never overlap: a new one waits for
 the one in progress, and only the newest waiting run is kept.
 
 ## Run it by hand
 
 - GitHub: **Actions → Refresh → Run workflow** (branch `main`).
 - Terminal: `gh workflow run refresh.yml`, then `gh run watch` to follow it.
+
+## The self-chain (fallback for the schedule)
+
+The `*/20` schedule has never fired for this repo. As a fallback, each run's `chain` job queues the next run itself:
+it waits until about 20 minutes after the run started, checks four guards, then runs `gh workflow run refresh.yml`
+(up to 3 tries, 10 s apart). It runs after failed runs too, so one failure doesn't break the chain.
+
+- **Start it:** `gh variable set CHAIN_ENABLED --body true`, then `gh workflow run refresh.yml` once.
+- **Stop it:** `gh variable set CHAIN_ENABLED --body false`. The run in progress finishes and queues nothing.
+  Cancelling a run by hand doesn't stop the chain; the variable does.
+- **Is it alive?** `gh run list -w refresh.yml -L 3`. If no run started in the last 40+ minutes, it died: start one by
+  hand with `gh workflow run refresh.yml`.
+- **Why it stopped:** the `chain` job's log (and its job summary) has one `chain:` line:
+  - `stopped - CHAIN_ENABLED is not true`: switched off.
+  - `stopped - N schedule runs in the last 60 min, the schedule takes over`: the real schedule fired at least twice in
+    an hour, so the chain bows out. One stray scheduled run doesn't stop it. If the schedule later dies again, restart
+    the chain by hand.
+  - `stopped - daily cap reached`: 80 refresh runs today (UTC, every trigger). It restarts only by hand.
+  - `stopped - run N already queued`: another run (a push, say) is waiting; that run chains when it ends.
+  - `stopped - could not read the run list`: `gh` failed; start a run by hand.
+  - `FAILED to dispatch` (with a warning on the run): 3 tries failed; start a run by hand.
+- The run report's first line, `trigger: …`, says what started the run (`schedule`, `workflow_dispatch`, `push`).
+- A quick run (fill skipped, ~5 min) keeps the `chain` job's runner sleeping ~15 min. Free for a public repo.
 
 ## Read the run report
 
@@ -20,6 +44,7 @@ response bodies.
 Its shape (the numbers here are only an illustration):
 
 ```
+trigger: workflow_dispatch
 games: polymarket 433, kalshi 555, matched to FotMob 161
 legs by class: risky 9000, safe 300, over_price 700, thin 40
 skipped by reason (markets/legs): ...

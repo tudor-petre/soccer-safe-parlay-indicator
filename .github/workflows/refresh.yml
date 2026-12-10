@@ -30,7 +30,11 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      started: ${{ steps.start.outputs.started }}
     steps:
+      - id: start  # the chain job spaces run starts ~20 min apart from this
+        run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
@@ -112,3 +116,27 @@ jobs:
           path: web/dist
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # Self-chaining fallback while the */20 schedule doesn't fire (SPEC 8.2, docs/OPERATIONS.md "The self-chain").
+  # Its own job so it still runs after a failed or timed-out refresh, and so actions: write never reaches the job
+  # running npm and third-party actions. Off unless the repo variable CHAIN_ENABLED is 'true'.
+  chain:
+    needs: refresh
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ops
+      - name: Chain the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHAIN_ENABLED: ${{ vars.CHAIN_ENABLED }}
+          STARTED: ${{ needs.refresh.outputs.started }}
+          RUN_ID: ${{ github.run_id }}
+        run: python3 scripts/ops/chain.py

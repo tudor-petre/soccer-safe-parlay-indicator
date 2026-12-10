@@ -513,6 +513,12 @@ Every 20 minutes (owner, step 7: one run is ~20 min, ~5 min discovery + ~13 min 
   **and** every team in the discovered mapped games has a complete history (`board.fill_needed`, checked by a
   cache-only pass). Otherwise the budget is spent as usual, so the first fill keeps going on quiet days. Prices are
   always rebuilt and deployed.
+- **Self-chain** (owner, 2026-12-10: the `*/20` schedule never fired). A `chain` job (`needs: refresh`,
+  `if: always()`, `actions: write` on that job only) sleeps until ~20 min after the refresh job started, then
+  dispatches the next run with `GITHUB_TOKEN`, up to 3 tries. Guards checked before dispatching
+  (`scripts/ops/chain.py`, each logs its reason): repo variable `CHAIN_ENABLED` is `'true'`; fewer than 2 schedule runs
+  in the last 60 min (the cron works, it takes over); fewer than 80 refresh runs today (UTC); no other refresh run
+  queued. The cron stays in place. The run report's first line names the trigger.
 - Logs show only the run report (counts, source statuses, block reason), never response bodies.
 - No secrets beyond the built-in `GITHUB_TOKEN` (all sources are keyless).
 - Known GitHub behaviour: scheduled runs can start minutes late; scheduled workflows in public repos

@@ -4,6 +4,7 @@
 """
 
 import argparse
+import os
 from pathlib import Path
 
 from sspi import board
@@ -12,6 +13,7 @@ from sspi.config import FOTMOB_RUN_BUDGET
 
 def print_report(r: dict) -> None:
     g, f = r["games"], r["fotmob"]
+    print(f"trigger: {os.environ.get('GITHUB_EVENT_NAME', 'local')}")  # the chain job reports whether it dispatched
     print(f"games: polymarket {g['polymarket']}, kalshi {g['kalshi']}, matched to FotMob {g['matched']}")
     for reason, n in g["skipped"].items():
         print(f"  game skipped: {reason}: {n}")
