@@ -32,7 +32,7 @@ export default function App() {
   const [indexError, setIndexError] = useState<string | null>(null)
   const [view, setView] = useState<View>('safe')
   const [byTime, setByTime] = useState(false)
-  const [mode, setMode] = useState<'games' | 'board'>('games')
+  const [mode, setMode] = useState<'games' | 'board'>('board')  // Board opens first
   const [league, setLeague] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>(defaultFilters(FALLBACK_THRESHOLDS))
@@ -121,6 +121,8 @@ export default function App() {
 
   const allLegs = useMemo(() => dayLegs.filter((l) => !league || l.league === league), [dayLegs, league])
   const shown = useMemo(() => rank(visible(allLegs, view, filters, t), t), [allLegs, view, filters, t])
+  // what each match page lists (Risky, published thresholds), so a game row never says "no legs" when its page has some
+  const pageLegs = useMemo(() => visible(allLegs, 'risky', defaultFilters(t), t), [allLegs, t])
   const pick = useMemo(() => featured(dayLegs, t), [dayLegs, t])
 
   const dates = index?.dates.map((d) => d.date) ?? []
@@ -161,7 +163,8 @@ export default function App() {
         <LeaguePage name={leagueName(index.games.find((g) => g.league_id === route.id) ?? { league: null, league_id: route.id })}
                     date={date} dateText={date ? dateLabel(date, today) : ''} t={t} loading={!!date && !current}
                     games={dayGames.filter((g) => g.league_id === route.id)}
-                    legs={rank(visible(dayLegs.filter((l) => l.league === route.id), view, filters, t), t)} />
+                    legs={rank(visible(dayLegs.filter((l) => l.league === route.id), view, filters, t), t)}
+                    pageLegs={visible(dayLegs.filter((l) => l.league === route.id), 'risky', defaultFilters(t), t)} view={view} />
       )}
 
       {route.page === 'home' && index && (
@@ -214,7 +217,7 @@ export default function App() {
             {day && day.legs.length === 0 && <Empty>No legs published for {dateLabel(date!, today).toLowerCase()}. The games are listed below without legs.</Empty>}
 
             {day && mode === 'games' && (
-              <GamesView games={dayGames.filter((g) => !league || g.league_id === league)} legs={shown} byTime={byTime}
+              <GamesView games={dayGames.filter((g) => !league || g.league_id === league)} legs={shown} pageLegs={pageLegs} view={view} byTime={byTime}
                          t={t} date={date ?? undefined} collapsed={collapsed} onCollapse={(k) => setCollapsed((s) => toggle(s, k))} />
             )}
             {day && mode === 'board' && (

@@ -63,7 +63,7 @@ test('empty states: H2H (none, not deployed), league with no games, nothing skip
   expect(html(createElement(H2HTab, { file: file({ h2h: [] }), game: GAME }))).toContain('No meetings within the last 20 matches')
   expect(html(createElement(H2HTab, { file: file(), game: GAME }))).toContain('meetings within the last 20 matches aren&#x27;t published')
   expect(html(createElement(H2HTab, { file: file({ h2h: [[0, 0]] }), game: GAME }))).toContain('2-1')
-  expect(html(createElement(LeaguePage, { name: 'Test League', date: '2026-12-12', dateText: 'Today', games: [], legs: [], t: T })))
+  expect(html(createElement(LeaguePage, { name: 'Test League', date: '2026-12-12', dateText: 'Today', games: [], legs: [], pageLegs: [], view: 'safe', t: T })))
     .toContain('No Test League games on this date')
   expect(html(createElement(SkippedView, { data: { generated_at: '', counts: {}, items: [] } }))).toContain('No markets were skipped')
   expect(html(createElement(FormTab, { file: file(), game: GAME }))).toContain('No past matches published')

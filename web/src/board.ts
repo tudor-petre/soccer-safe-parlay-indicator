@@ -129,3 +129,13 @@ export function etTime(iso: string): string {
 
 /** "live 12:04" or "snapshot 11:40" (New York time) for one contract's price (SPEC 8.3). */
 export const priceTime = (c: Contract) => `${c.live ? 'live' : 'snapshot'} ${etTime(c.fetched_at)}`
+
+/** The row's leg count. `onPage` is what the match page lists; when the current view or filters hide all of them the
+ * row says so instead of "no legs" (the match page always lists Risky legs at the published thresholds). */
+export function legCount(shown: number, onPage: number, view: View): { text: string; title?: string } {
+  if (shown) return { text: `${shown} leg${shown > 1 ? 's' : ''}` }
+  if (!onPage) return { text: 'no legs' }
+  return view === 'safe'
+    ? { text: `${onPage} risky`, title: 'No safe legs here; switch to Risky or open the match to see them' }
+    : { text: `${onPage} filtered out`, title: 'Your filters hide these legs; the match page lists them' }
+}

@@ -1,6 +1,6 @@
 // Game lists (main and league pages) and the Skipped tab (SPEC 9). Display only.
 import { type ReactNode, useState } from 'react'
-import { type Game, type Leg, type Thresholds, bestEdge, demotedReason, etTime, leagueName, pairColours, unpriced } from './board'
+import { type Game, type Leg, type Thresholds, type View, legCount, bestEdge, demotedReason, etTime, leagueName, pairColours, unpriced } from './board'
 import { useJson } from './data'
 import { build } from './route'
 import { venueName } from './site'
@@ -24,9 +24,12 @@ export function HiddenNote({ legs }: { legs: Leg[] }) {
   return text ? <p className="mt-3 text-xs text-dim">{text} hidden.</p> : null
 }
 
-function GameRow({ g, legs, t, showLeague }: { g: Game; legs: Leg[]; t: Thresholds; showLeague: boolean }) {
+function GameRow({ g, legs, onPage, view, t, showLeague }: {
+  g: Game; legs: Leg[]; onPage: number; view: View; t: Thresholds; showLeague: boolean
+}) {
   const [hc, ac] = pairColours(g.home, g.away)
   const best = bestEdge(legs)
+  const count = legCount(legs.length, onPage, view)
   return (
     <li className="border-t border-line/60">
       <a href={build({ page: 'match', id: g.id, tab: 'legs' })}
@@ -37,7 +40,7 @@ function GameRow({ g, legs, t, showLeague }: { g: Game; legs: Leg[]; t: Threshol
           <span className="mt-1 flex items-center gap-2"><Badge abbr={g.away.abbr} colour={ac} /><span className="truncate">{g.away.name}</span></span>
           {showLeague && <span className="mt-1 block text-xs text-dim">{leagueName(g)}</span>}
         </span>
-        <span className="text-xs text-dim">{legs.length ? `${legs.length} leg${legs.length > 1 ? 's' : ''}` : 'no legs'}</span>
+        <span className="text-xs text-dim" title={count.title}>{count.text}</span>
         <span className="flex items-center justify-end gap-1">
           {best?.greyed && <FlagDot leg={best.leg} />}
           {best && <EdgeChip edge={best.leg.edge_adj}
@@ -49,15 +52,17 @@ function GameRow({ g, legs, t, showLeague }: { g: Game; legs: Leg[]; t: Threshol
 }
 
 /** Games grouped in collapsible league cards (or one list by time). `legs` must arrive ranked. */
-export function GamesView({ games, legs, byTime, t, collapsed, onCollapse, date, showLeague = byTime }: {
-  games: Game[]; legs: Leg[]; byTime: boolean; t: Thresholds; collapsed: Set<string>; onCollapse: (k: string) => void
+export function GamesView({ games, legs, pageLegs, view, byTime, t, collapsed, onCollapse, date, showLeague = byTime }: {
+  games: Game[]; legs: Leg[]; pageLegs: Leg[]; view: View; byTime: boolean; t: Thresholds; collapsed: Set<string>; onCollapse: (k: string) => void
   date?: string; showLeague?: boolean
 }) {
   const byGame = new Map<string, Leg[]>()
   for (const l of legs) byGame.set(l.game, [...(byGame.get(l.game) ?? []), l])
+  const onPage = new Map<string, number>()
+  for (const l of pageLegs) onPage.set(l.game, (onPage.get(l.game) ?? 0) + 1)
   const sorted = [...games].sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id.localeCompare(b.id))
   if (byTime) {
-    return <ul className="overflow-hidden rounded-2xl bg-raised/40">{sorted.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} t={t} showLeague={showLeague} />)}</ul>
+    return <ul className="overflow-hidden rounded-2xl bg-raised/40">{sorted.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} onPage={onPage.get(g.id) ?? 0} view={view} t={t} showLeague={showLeague} />)}</ul>
   }
   const groups = new Map<string, Game[]>()
   for (const g of sorted) groups.set(g.league_id, [...(groups.get(g.league_id) ?? []), g])
@@ -74,7 +79,7 @@ export function GamesView({ games, legs, byTime, t, collapsed, onCollapse, date,
                 <span aria-hidden>{open ? '▴' : '▾'}</span>
               </button>
             </div>
-            {open && <ul>{gs.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} t={t} showLeague={false} />)}</ul>}
+            {open && <ul>{gs.map((g) => <GameRow key={g.id} g={g} legs={byGame.get(g.id) ?? []} onPage={onPage.get(g.id) ?? 0} view={view} t={t} showLeague={false} />)}</ul>}
           </section>
         )
       })}
@@ -83,8 +88,9 @@ export function GamesView({ games, legs, byTime, t, collapsed, onCollapse, date,
 }
 
 /** League page: that league's games on the selected date. Standings aren't fetched, so none are shown. */
-export function LeaguePage({ name, date, dateText, games, legs, t, loading }: {
-  name: string; date: string | null; dateText: string; games: Game[]; legs: Leg[]; t: Thresholds; loading?: boolean
+export function LeaguePage({ name, date, dateText, games, legs, pageLegs, view, t, loading }: {
+  name: string; date: string | null; dateText: string; games: Game[]; legs: Leg[]; pageLegs: Leg[]; view: View
+  t: Thresholds; loading?: boolean
 }) {
   return (
     <main className="mx-auto max-w-3xl rounded-3xl bg-card p-4">
@@ -92,7 +98,7 @@ export function LeaguePage({ name, date, dateText, games, legs, t, loading }: {
       <h2 className="mt-2 text-xl font-bold">{name}</h2>
       {date && <p className="mb-4 text-xs text-dim">{dateText}, {date} (New York date)</p>}
       {loading ? <Empty>Loading games…</Empty>
-        : games.length ? <GamesView games={games} legs={legs} byTime showLeague={false} t={t} collapsed={new Set()} onCollapse={() => {}} />
+        : games.length ? <GamesView games={games} legs={legs} pageLegs={pageLegs} view={view} byTime showLeague={false} t={t} collapsed={new Set()} onCollapse={() => {}} />
           : <Empty>{`No ${name} games on this date. `}<a href="#/" className="text-ink underline">See all games</a></Empty>}
     </main>
   )
