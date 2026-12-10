@@ -5,7 +5,7 @@ from pathlib import Path
 
 # Model version (§8.5): bump on any change to a threshold, OPP_WEIGHT, shrinkage, a flag rule or a hit definition,
 # and add an entry to docs/CHANGELOG-model.md
-MODEL_VERSION = "1.1.0"
+MODEL_VERSION = "1.2.0"
 
 # Leagues
 MAJOR_LEAGUES = {  # §6.1, editable: name -> FotMob league id (same ids as config/leagues.yaml)
@@ -26,6 +26,8 @@ EUROPEAN_LEAGUE_IDS = {"42", "73", "10216"}  # §7.3 not a domestic league: UCL,
 # Everywhere
 WIDE_SPREAD = 0.05  # §6.2 flagged, not hidden
 MAX_PRICE = 0.95  # §6.2 max ask on the cheapest contract
+NO_PRICE_ASK = 0.95  # §6.2 empty book: ask >= this with no bid on the side = no usable price
+NO_PRICE_SPREAD = 0.50  # §6.2 empty book: spread above this = no usable price
 
 # Safe vs risky
 SAFE_P_MIN = 0.75  # §6.3 p_adj >= 0.75

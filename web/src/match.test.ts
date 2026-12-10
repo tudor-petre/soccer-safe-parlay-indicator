@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import type { Game } from './board'
 import { FormTab, H2HTab, StatsTab } from './MatchPage'
 import { type MatchFile, type Row, h2hRows, missingText, resultLine, splitWindow, windowRows } from './match'
-import { LeaguePage, SkipGroup, SkippedView } from './pages'
+import { HiddenNote, LeaguePage, SkipGroup, SkippedView } from './pages'
 import { FALLBACK_THRESHOLDS as T } from './board'
 
 const row = (o: Partial<Row>): Row => ({ date: '2026-12-01', opponent: 'Eastbay', ha: 'H', competition: 'League', score: '1-0', ht: '0-0', ...o })
@@ -85,4 +85,11 @@ test('an opened Skipped group renders its first 200 items, the rest on request',
   expect(out).toContain('item 199')
   expect(out).not.toContain('item 200')
   expect(out).toContain('Show all 250 items')
+})
+
+test('hidden note splits thin legs: too few games vs no usable price', () => {
+  const l = (cls: string, best: number | null) => ({ class: cls, best }) as unknown as Parameters<typeof HiddenNote>[0]['legs'][number]
+  const out = html(createElement(HiddenNote, { legs: [l('thin', 0), l('thin', null), l('thin', null), l('over_price', 0)] }))
+    .replace(/<!-- -->/g, '')
+  expect(out).toContain('1 leg above max price, 1 with too few games and 2 with no usable price hidden.')
 })

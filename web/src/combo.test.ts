@@ -56,6 +56,9 @@ test('resolve: drops unknown, kicked-off and unpublished keys; waits while loadi
     { key: '1|gone', reason: 'no longer published' }, { key: '7|x', reason: 'no longer published' }, { key: '3|a', reason: 'kicked off' },
   ])
   expect(loading.pending).toEqual(['9|a'])  // another date, file not loaded yet: not dropped
+  const thin = { ...leg('1|t', { class: 'thin' }), best: null as unknown as number }
+  expect(resolve(['1|t'], started, { '2026-12-12': day('2026-12-12', [thin]) }, NOW).dropped)
+    .toEqual([{ key: '1|t', reason: 'no usable price' }])
   const failed = resolve(['9|a'], started, { '2026-12-13': { error: 'HTTP 500' } }, NOW)
   expect(failed.pending).toEqual(['9|a'])
   expect(failed.errors[0]).toContain('HTTP 500')
@@ -108,8 +111,12 @@ test('warnings: each tag carried over, worst in the header, not comparable, snap
   expect(c.notComparable).toBe(true)
   c = check([leg('1|a', cross), leg('2|a', { p_adj: 0.1 })], games, T)
   expect(c.worst).toBe('cross_league')
-  expect(ORDER).toEqual(['cross_league', 'longshot', 'no_live_ask', 'stale', 'above_max', 'risky'])
+  expect(ORDER).toEqual(['cross_league', 'longshot', 'no_live_ask', 'no_usable_live', 'stale', 'above_max', 'risky'])
   expect(tags({ ...leg('1|a', { class: 'risky' }), stale: true, above_max: true }, T)).toEqual(['stale', 'above_max', 'risky'])
+  c = check([leg('1|a'), { ...leg('2|a'), no_usable_live: true }], games, T)  // empty live books: like no live ask
+  expect(c.tags['2|a']).toEqual(['no_usable_live'])
+  expect(c.worst).toBe('no_usable_live')
+  expect(c.snapshotCost).toBe(true)
 })
 
 test('live prices flow into the combo; unfetched legs show their snapshot time', () => {

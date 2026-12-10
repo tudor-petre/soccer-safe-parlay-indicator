@@ -31,23 +31,34 @@ LEGS = [
     ([("polymarket", "no", 0.31, 0.04, 0.96, 0.11)], 0.98, 1.0),
     ([("kalshi", "yes", 0.33, 0.30, 0.70, 1.0)], 0.2, 0.15),
     ([("polymarket", "yes", 0.80, 0.78, 0.22, 0.11), ("kalshi", "yes", 0.806, 0.79, 0.21, 1.0)], 0.9, 0.9),  # tie
+    # empty-book rule (6.2, model 1.2.0)
+    ([("kalshi", "yes", 0.98, None, 0.03, 1.0)], 0.0, 0.0),  # 2026-12-09: 3+ goals, ask 0.98, no bid -> no price
+    ([("kalshi", "yes", 0.98, 0.0, 1.0, 1.0)], 0.0, 0.0),  # bid 0.00: spread 0.98
+    ([("polymarket", "yes", 0.60, 0.05, 0.95, 0.11), ("kalshi", "yes", 0.62, 0.60, 0.40, 1.0)], 0.75, 0.775),  # 0.55
+    ([("kalshi", "yes", 0.70, 0.20, 0.80, 1.0)], 0.8, 0.8),  # spread exactly 0.50: usable
+    ([("polymarket", "yes", 0.95, None, None, 0.11)], 0.97, 1.0),  # ask 0.95, no bid: no price
+    ([("polymarket", "yes", 0.94, None, None, 0.11)], 0.97, 1.0),  # ask 0.94, no bid: usable, wide-spread flag only
+    ([("polymarket", "no", None, 0.02, 0.98, 0.11)], 0.97, 1.0),  # NO ask 0.98, no YES ask (= no NO bid): no price
 ]
 
 
 def leg_case(contracts, p_adj, p_raw) -> dict:
-    """The pricing steps of board.assemble for one leg: _contract each, cheaper on the costs, edge, max price."""
+    """The pricing steps of board.assemble for one leg: _contract each, usable, cheaper on the usable costs, edge,
+    max price. no_usable_price: some contract has an ask but none is usable (the leg is thin)."""
     out = []
     for i, (venue, side, ya, yb, na, coef) in enumerate(contracts):
         m = Market(venue=venue, market_id=f"m{i}", game_id="g", kickoff=T, league="x", home="A", away="B",
                    yes_ask=ya, yes_bid=yb, no_ask=na, fee_theta=coef if venue == "polymarket" else None,
                    fee_multiplier=coef if venue == "kalshi" else None)
         out.append(board._contract(m, side, {venue: T}))
-    best = an.cheaper({i: c["cost"] for i, c in enumerate(out)})
+    ok = [an.usable(c["ask"], c["spread"]) for c in out]
+    best = an.cheaper({i: c["cost"] for i, c in enumerate(out) if ok[i]})
     chosen = out[best[0]] if best else None
     return {"contracts": [dict(zip(("venue", "side", "yes_ask", "yes_bid", "no_ask", "coef"), c)) for c in contracts],
             "p_adj": p_adj, "p_raw": p_raw,
             "priced": [{k: c[k] for k in ("ask", "bid", "spread", "fee", "cost")} for c in out],
-            "best": best[0] if best else None,
+            "usable": ok, "best": best[0] if best else None,
+            "no_usable_price": not best and any(c["cost"] is not None for c in out),
             "edge_adj": chosen and board._r(an.edge(p_adj, chosen["cost"])),
             "edge_raw": chosen and board._r(an.edge(p_raw, chosen["cost"])),
             "above_max": bool(chosen and chosen["ask"] > MAX_PRICE)}
@@ -88,6 +99,9 @@ def build() -> dict:
                  for p, c in ((0.75, 0.8112), (0.9, 0.62), (0.5, 0.5), (None, 0.5), (0.8, None))],
         "cheaper": [{"costs": cs, "cheaper": an.cheaper(cs)} for cs in cheaper_cases],
         "max_price": MAX_PRICE,
+        "usable": [{"ask": a, "spread": sp, "usable": an.usable(a, sp)} for a, sp in (
+            (0.98, None), (0.98, 0.98), (0.95, None), (0.94, None), (0.70, 0.50), (0.70, 0.51), (0.3 + 0.65, 0.3),
+            (0.3 + 0.65, None), (None, 0.02), (0.5, None))],
         "legs": [leg_case(*x) for x in LEGS],
         "combo": [{"legs": ls, **an.combo(ls)} for ls in [combo_legs(i) for i in COMBOS] + [
             [{"p_adj": 0.9, "ask": 0.8, "spread": None, "cost": 0.8176},

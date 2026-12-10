@@ -407,6 +407,58 @@
   }
  ],
  "max_price": 0.95,
+ "usable": [
+  {
+   "ask": 0.98,
+   "spread": null,
+   "usable": false
+  },
+  {
+   "ask": 0.98,
+   "spread": 0.98,
+   "usable": false
+  },
+  {
+   "ask": 0.95,
+   "spread": null,
+   "usable": false
+  },
+  {
+   "ask": 0.94,
+   "spread": null,
+   "usable": true
+  },
+  {
+   "ask": 0.7,
+   "spread": 0.5,
+   "usable": true
+  },
+  {
+   "ask": 0.7,
+   "spread": 0.51,
+   "usable": false
+  },
+  {
+   "ask": 0.95,
+   "spread": 0.3,
+   "usable": true
+  },
+  {
+   "ask": 0.95,
+   "spread": null,
+   "usable": false
+  },
+  {
+   "ask": null,
+   "spread": 0.02,
+   "usable": false
+  },
+  {
+   "ask": 0.5,
+   "spread": null,
+   "usable": true
+  }
+ ],
  "legs": [
   {
    "contracts": [
@@ -445,7 +497,12 @@
      "cost": 0.636492
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": 0.1236,
    "edge_raw": 0.1486,
    "above_max": false
@@ -487,7 +544,12 @@
      "cost": 0.830332
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 1,
+   "no_usable_price": false,
    "edge_adj": 0.0697,
    "edge_raw": 0.1197,
    "above_max": false
@@ -529,7 +591,12 @@
      "cost": 0.820773
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": 0.0324,
    "edge_raw": 0.0824,
    "above_max": false
@@ -571,7 +638,12 @@
      "cost": 0.7147
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 1,
+   "no_usable_price": false,
    "edge_adj": 0.0853,
    "edge_raw": 0.0853,
    "above_max": false
@@ -613,7 +685,12 @@
      "cost": 0.294112
     }
    ],
+   "usable": [
+    false,
+    true
+   ],
    "best": 1,
+   "no_usable_price": false,
    "edge_adj": 0.5059,
    "edge_raw": 0.5559,
    "above_max": false
@@ -655,7 +732,12 @@
      "cost": null
     }
    ],
+   "usable": [
+    false,
+    false
+   ],
    "best": null,
+   "no_usable_price": false,
    "edge_adj": null,
    "edge_raw": null,
    "above_max": false
@@ -697,7 +779,12 @@
      "cost": 0.567325
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 1,
+   "no_usable_price": false,
    "edge_adj": 0.0327,
    "edge_raw": 0.0827,
    "above_max": false
@@ -724,7 +811,11 @@
      "cost": null
     }
    ],
+   "usable": [
+    false
+   ],
    "best": null,
+   "no_usable_price": false,
    "edge_adj": null,
    "edge_raw": null,
    "above_max": false
@@ -766,7 +857,12 @@
      "cost": 0.972037
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": 0.0058,
    "edge_raw": 0.0358,
    "above_max": true
@@ -793,7 +889,11 @@
      "cost": 0.964224
     }
    ],
+   "usable": [
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": 0.0158,
    "edge_raw": 0.0358,
    "above_max": true
@@ -820,7 +920,11 @@
      "cost": 0.345477
     }
    ],
+   "usable": [
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": -0.1455,
    "edge_raw": -0.1955,
    "above_max": false
@@ -862,9 +966,247 @@
      "cost": 0.816945
     }
    ],
+   "usable": [
+    true,
+    true
+   ],
    "best": 0,
+   "no_usable_price": false,
    "edge_adj": 0.0824,
    "edge_raw": 0.0824,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.98,
+     "yes_bid": null,
+     "no_ask": 0.03,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.0,
+   "p_raw": 0.0,
+   "priced": [
+    {
+     "ask": 0.98,
+     "bid": null,
+     "spread": null,
+     "fee": 0.001372,
+     "cost": 0.981372
+    }
+   ],
+   "usable": [
+    false
+   ],
+   "best": null,
+   "no_usable_price": true,
+   "edge_adj": null,
+   "edge_raw": null,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.98,
+     "yes_bid": 0.0,
+     "no_ask": 1.0,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.0,
+   "p_raw": 0.0,
+   "priced": [
+    {
+     "ask": 0.98,
+     "bid": 0.0,
+     "spread": 0.98,
+     "fee": 0.001372,
+     "cost": 0.981372
+    }
+   ],
+   "usable": [
+    false
+   ],
+   "best": null,
+   "no_usable_price": true,
+   "edge_adj": null,
+   "edge_raw": null,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.6,
+     "yes_bid": 0.05,
+     "no_ask": 0.95,
+     "coef": 0.11
+    },
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.62,
+     "yes_bid": 0.6,
+     "no_ask": 0.4,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.75,
+   "p_raw": 0.775,
+   "priced": [
+    {
+     "ask": 0.6,
+     "bid": 0.05,
+     "spread": 0.55,
+     "fee": 0.0264,
+     "cost": 0.6264
+    },
+    {
+     "ask": 0.62,
+     "bid": 0.6,
+     "spread": 0.02,
+     "fee": 0.016492,
+     "cost": 0.636492
+    }
+   ],
+   "usable": [
+    false,
+    true
+   ],
+   "best": 1,
+   "no_usable_price": false,
+   "edge_adj": 0.1135,
+   "edge_raw": 0.1385,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "kalshi",
+     "side": "yes",
+     "yes_ask": 0.7,
+     "yes_bid": 0.2,
+     "no_ask": 0.8,
+     "coef": 1.0
+    }
+   ],
+   "p_adj": 0.8,
+   "p_raw": 0.8,
+   "priced": [
+    {
+     "ask": 0.7,
+     "bid": 0.2,
+     "spread": 0.5,
+     "fee": 0.0147,
+     "cost": 0.7147
+    }
+   ],
+   "usable": [
+    true
+   ],
+   "best": 0,
+   "no_usable_price": false,
+   "edge_adj": 0.0853,
+   "edge_raw": 0.0853,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.95,
+     "yes_bid": null,
+     "no_ask": null,
+     "coef": 0.11
+    }
+   ],
+   "p_adj": 0.97,
+   "p_raw": 1.0,
+   "priced": [
+    {
+     "ask": 0.95,
+     "bid": null,
+     "spread": null,
+     "fee": 0.005225,
+     "cost": 0.955225
+    }
+   ],
+   "usable": [
+    false
+   ],
+   "best": null,
+   "no_usable_price": true,
+   "edge_adj": null,
+   "edge_raw": null,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "yes",
+     "yes_ask": 0.94,
+     "yes_bid": null,
+     "no_ask": null,
+     "coef": 0.11
+    }
+   ],
+   "p_adj": 0.97,
+   "p_raw": 1.0,
+   "priced": [
+    {
+     "ask": 0.94,
+     "bid": null,
+     "spread": null,
+     "fee": 0.006204,
+     "cost": 0.946204
+    }
+   ],
+   "usable": [
+    true
+   ],
+   "best": 0,
+   "no_usable_price": false,
+   "edge_adj": 0.0238,
+   "edge_raw": 0.0538,
+   "above_max": false
+  },
+  {
+   "contracts": [
+    {
+     "venue": "polymarket",
+     "side": "no",
+     "yes_ask": null,
+     "yes_bid": 0.02,
+     "no_ask": 0.98,
+     "coef": 0.11
+    }
+   ],
+   "p_adj": 0.97,
+   "p_raw": 1.0,
+   "priced": [
+    {
+     "ask": 0.98,
+     "bid": null,
+     "spread": null,
+     "fee": 0.002156,
+     "cost": 0.982156
+    }
+   ],
+   "usable": [
+    false
+   ],
+   "best": null,
+   "no_usable_price": true,
+   "edge_adj": null,
+   "edge_raw": null,
    "above_max": false
   }
  ],

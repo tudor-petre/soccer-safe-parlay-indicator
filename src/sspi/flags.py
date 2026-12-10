@@ -15,10 +15,10 @@ def flags(*, kickoff: datetime, n: int, spread: float | None, last_played: list[
           team_raw: float | None = None, opp_raw: float | None = None,
           home_away: tuple[float | None, float | None] | None = None, player: bool = False,
           own_goal_rule: bool = False, edge: float | None = None,
-          leagues: tuple[str | None, str | None] | None = None) -> list[dict]:
+          leagues: tuple[str | None, str | None] | None = None, no_price: str | None = None) -> list[dict]:
     """Flags of one leg, most serious first. `last_played`: each involved team's newest past match;
     `home_away`: the team record's hit rate at home and away (None = no matches there); `leagues`: both teams'
-    primary leagues (team and pooled legs; None = unknown)."""
+    primary leagues (team and pooled legs; None = unknown); `no_price`: why no contract has a usable price (6.2)."""
     out = []
     if leagues and (None in leagues or leagues[0] != leagues[1]):
         a, b = (x or "unknown" for x in leagues)
@@ -31,7 +31,9 @@ def flags(*, kickoff: datetime, n: int, spread: float | None, last_played: list[
     if any(kickoff - t <= timedelta(days=CONGESTION_DAYS) for t in last_played):
         days = min((kickoff - t) for t in last_played).total_seconds() / 86400
         out.append(("yellow", "congestion", f"played {days:.1f} days before kickoff"))
-    if spread is None or round(spread, 9) > WIDE_SPREAD:
+    if no_price:  # the leg is thin and has no chosen contract, so no spread or edge to flag
+        out.append(("grey", "no_usable_price", f"no usable price: {no_price}"))
+    elif spread is None or round(spread, 9) > WIDE_SPREAD:
         out.append(("yellow", "wide_spread", "no bid" if spread is None else f"spread {spread:.2f}"))
     if n < SMALL_SAMPLE:
         out.append(("yellow", "small_sample", f"only {n} matches"))

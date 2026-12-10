@@ -8,14 +8,23 @@ Ported from the NBA app (`safe-parlay-indicator/src/spi/analytics.py`). Differen
 - `cheaper` is n-way over equivalent contracts: it returns the keys tied within `tol` of the lowest cost
   (NBA: "polymarket" / "kalshi" / "same") and ignores missing prices (NBA: None if either was missing).
 - No comfort score, margins or near misses (not in the soccer spec).
-`polymarket_fee`, `kalshi_fee`, `cost`, `cheaper`, `edge` and `combo` are mirrored by web/src/pricing.ts and checked
+`polymarket_fee`, `kalshi_fee`, `cost`, `usable`, `cheaper`, `edge` and `combo` are mirrored by web/src/pricing.ts and checked
 against tests/vectors/pricing.json (7.4).
 """
 
 import math
 from datetime import datetime
 
-from sspi.config import CHEAPER_TOL, KALSHI_FEE_RATE, LAST_N_SQUARES, OPP_WEIGHT, PRIOR_MEAN, PRIOR_WEIGHT
+from sspi.config import (
+    CHEAPER_TOL,
+    KALSHI_FEE_RATE,
+    LAST_N_SQUARES,
+    NO_PRICE_ASK,
+    NO_PRICE_SPREAD,
+    OPP_WEIGHT,
+    PRIOR_MEAN,
+    PRIOR_WEIGHT,
+)
 
 
 def hit_rate(h: int, n: int) -> float | None:
@@ -76,6 +85,17 @@ def kalshi_fee(ask: float, multiplier: float = 1.0) -> float:
 def cost(venue: str, ask: float, coef: float) -> float:
     """All-in cost per contract: ask + fee. `coef` = Polymarket theta or Kalshi fee multiplier M."""
     return ask + (polymarket_fee(ask, coef) if venue == "polymarket" else kalshi_fee(ask, coef))
+
+
+def usable(ask: float | None, spread: float | None) -> bool:
+    """Empty-book rule (6.2): no usable price when the spread is above NO_PRICE_SPREAD, or the ask is at least
+    NO_PRICE_ASK with no bid on this side. One book per market, so a missing spread is exactly "no bid on this side"
+    (YES leg: no YES bid; NO leg: no YES ask), and a bid <= 0.05 under an ask >= 0.95 is a spread >= 0.90."""
+    if ask is None:
+        return False
+    if spread is None:
+        return round(ask, 9) < NO_PRICE_ASK
+    return round(spread, 9) <= NO_PRICE_SPREAD
 
 
 def cheaper(costs: dict[str, float | None], tol: float = CHEAPER_TOL) -> list[str]:

@@ -1,6 +1,6 @@
 // Leg detail (SPEC 9): side panel from 900 px, full page below. Shows the published numbers behind one leg.
 import type { ReactNode } from 'react'
-import { type Game, type Thresholds, demotedReason, pairColours, priceTime } from './board'
+import { type Game, type Thresholds, demotedReason, pairColours, priceTime, unpriced } from './board'
 import { type DetailContract, type DetailLeg, FLAG_HELP, type MatchFile, type Window, missingText, splitWindow, windowRows } from './match'
 import { closeLeg, type Tab } from './route'
 import { venueName } from './site'
@@ -38,12 +38,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function LegBody({ leg, file, game, t }: { leg: DetailLeg & LiveLeg; file: MatchFile; game: Game; t: Thresholds }) {
   const note = demotedReason(leg, t)
+  const noPrice = unpriced(leg)
   const oppName = leg.team_id === game.home.id ? game.away.name : game.home.name
   return (
     <>
-      {note && <p className="mb-3 rounded-2xl bg-raised px-3 py-2 text-xs text-dim">Edge greyed, {note}.</p>}
+      {note && !noPrice && <p className="mb-3 rounded-2xl bg-raised px-3 py-2 text-xs text-dim">Edge greyed, {note}.</p>}
+      {noPrice && <p className="mb-3 rounded-2xl bg-raised px-3 py-2 text-xs text-dim">
+        No usable price ({leg.flags.find((f) => f.code === 'no_usable_price')?.text.replace('no usable price: ', '') ?? 'empty book'}):
+        no contract is chosen and there is no edge. The leg is thin and isn't shown on the board.</p>}
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <EdgeChip edge={leg.edge_adj} muted={note} />
+        {!noPrice && <EdgeChip edge={leg.edge_adj} muted={note} />}
         <span className="text-xs text-dim">{leg.class === 'risky' ? 'Risky' : leg.class === 'safe' ? 'Safe' : leg.class.replace('_', ' ')}</span>
         <LiveTags leg={leg} full />
       </div>
@@ -58,8 +62,8 @@ function LegBody({ leg, file, game, t }: { leg: DetailLeg & LiveLeg; file: Match
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
           <dt className="text-dim">Model probability (p_adj)</dt><dd className="font-semibold">{pct(leg.p_adj)}</dd>
           <dt className="text-dim">Raw hit rate (p_raw)</dt><dd>{pct(leg.p_raw)}</dd>
-          <dt className="text-dim">Edge on p_adj</dt><dd>{cents(leg.edge_adj)}</dd>
-          {leg.edge_raw !== undefined && <><dt className="text-dim">Edge on p_raw</dt><dd>{cents(leg.edge_raw)}</dd></>}
+          <dt className="text-dim">Edge on p_adj</dt><dd>{noPrice ? '—' : cents(leg.edge_adj)}</dd>
+          {leg.edge_raw !== undefined && !noPrice && <><dt className="text-dim">Edge on p_raw</dt><dd>{cents(leg.edge_raw)}</dd></>}
           <dt className="text-dim">Streak</dt><dd>{leg.streak}</dd>
         </dl>
         {leg.kind === 'team' && leg.opp_h !== null && leg.opp_n !== null && (

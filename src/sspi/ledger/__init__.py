@@ -29,9 +29,13 @@ def _dt(s: str) -> datetime:
 
 
 def snapshot(leg: dict) -> dict:
-    c = leg["contracts"][leg["best"]]
-    return {"t": c["fetched_at"], "venue": c["venue"], "p_adj": leg["p_adj"], "p_raw": leg["p_raw"],
-            "cost": c["cost"], "edge": leg["p_adj"] - c["cost"], "class": leg["class"], "flags": leg["flags"],
+    """The leg as published. ask, bid and spread are the chosen contract's, so price rules can be re-applied later;
+    with no chosen contract (empty books, 6.2) every price field is None and t is the first contract's fetch."""
+    c = None if leg["best"] is None else leg["contracts"][leg["best"]]
+    get = lambda k: c and c[k]
+    return {"t": (c or leg["contracts"][0])["fetched_at"], "venue": get("venue"), "p_adj": leg["p_adj"],
+            "p_raw": leg["p_raw"], "ask": get("ask"), "bid": get("bid"), "spread": get("spread"), "cost": get("cost"),
+            "edge": c and leg["p_adj"] - c["cost"], "class": leg["class"], "flags": leg["flags"],
             "model_version": MODEL_VERSION}
 
 

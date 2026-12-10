@@ -15,6 +15,17 @@ export const edge = (p: number | null, c: number | null) => (p === null || c ===
  * vectors would show any real drift, so swap in a half-even rounder only if one ever fails. */
 export const r = (x: number | null, d = 4) => (x === null ? null : Number(x.toFixed(d)))
 
+export const NO_PRICE_ASK = 0.95  // config.NO_PRICE_ASK
+export const NO_PRICE_SPREAD = 0.50  // config.NO_PRICE_SPREAD
+const r9 = (x: number) => Math.round(x * 1e9) / 1e9
+
+/** analytics.usable, the empty-book rule (6.2): no usable price when the spread is above 0.50, or the ask is
+ * 0.95 or more with no bid on this side (a missing spread, since both sides share one book). */
+export function usable(ask: number | null, spread: number | null): boolean {
+  if (ask === null) return false
+  return spread === null ? r9(ask) < NO_PRICE_ASK : r9(spread) <= NO_PRICE_SPREAD
+}
+
 /** Keys within `tol` of the lowest cost, in input order; missing costs ignored. */
 export function cheaper(costs: [string, number | null][], tol = CHEAPER_TOL): string[] {
   const ok = costs.filter((e): e is [string, number] => e[1] !== null && !Number.isNaN(e[1]))
@@ -35,13 +46,19 @@ export function contract(venue: string, side: string, q: Quote): Priced {
   return { ask, bid: side === 'yes' ? q.yes_bid : null, spread: r(spread), fee: c === null ? null : r(c - ask!, 6), cost: r(c, 6) }
 }
 
-/** The leg's contract (cheapest all-in, first in order on a tie), its edges, and whether its ask is above max. */
-export function priceLeg(cs: { ask: number | null; cost?: number | null }[], pAdj: number, pRaw: number, maxPrice: number) {
-  const best = cheaper(cs.map((c, i) => [String(i), c.cost ?? null]))
-  if (!best.length) return { best: null, edge_adj: null, edge_raw: null, above_max: false }
+/** The leg's contract (cheapest usable all-in, first in order on a tie), its edges, and whether its ask is above
+ * max. no_usable_price: some contract has an ask but none is usable. */
+export function priceLeg(cs: { ask: number | null; spread?: number | null; cost?: number | null }[], pAdj: number,
+  pRaw: number, maxPrice: number) {
+  const best = cheaper(cs.map((c, i) => [String(i), usable(c.ask, c.spread ?? null) ? c.cost ?? null : null]))
+  if (!best.length) {
+    const no_usable_price = cs.some((c) => c.cost != null)
+    return { best: null, edge_adj: null, edge_raw: null, above_max: false, no_usable_price }
+  }
   const i = Number(best[0])
   const c = cs[i]
-  return { best: i, edge_adj: r(edge(pAdj, c.cost!)), edge_raw: r(edge(pRaw, c.cost!)), above_max: c.ask! > maxPrice }
+  return { best: i, edge_adj: r(edge(pAdj, c.cost!)), edge_raw: r(edge(pRaw, c.cost!)), above_max: c.ask! > maxPrice,
+    no_usable_price: false }
 }
 
 export type ComboLeg = { p_adj: number; ask: number; spread: number | null; cost: number }

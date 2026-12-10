@@ -133,7 +133,7 @@ export function effective(st: LiveState, legs: Pick<Leg, 'game' | 'contracts'>[]
   return out
 }
 
-export type LiveLeg = { above_max?: boolean; stale?: boolean; no_live_ask?: boolean }
+export type LiveLeg = { above_max?: boolean; stale?: boolean; no_live_ask?: boolean; no_usable_live?: boolean }
 
 /** Published legs with live Polymarket prices where their game is live, repriced across equivalent contracts. */
 export function applyLive<L extends Leg>(legs: L[], st: LiveState, maxPrice: number): (L & LiveLeg)[] {
@@ -145,8 +145,9 @@ export function applyLive<L extends Leg>(legs: L[], st: LiveState, maxPrice: num
     const cs: Contract[] = l.contracts.map((c) => c.venue !== 'polymarket' ? c
       : { ...c, ...contract('polymarket', c.side, g.markets![c.market_id!]), fetched_at: g.at!, live: true })
     const p = priceLeg(cs, l.p_adj, l.p_raw, maxPrice)
-    // no ask left anywhere: the pipeline would Skip it; here the leg keeps its snapshot, tagged
-    if (p.best === null) return { ...l, no_live_ask: true }
+    // no ask left anywhere (the pipeline would Skip it), or only empty books (6.2, the pipeline would make it thin):
+    // the leg keeps its snapshot, tagged, like step 10's "no live ask"
+    if (p.best === null) return p.no_usable_price ? { ...l, no_usable_live: true } : { ...l, no_live_ask: true }
     const chosen = cs[p.best]
     const stale = !chosen.live && Date.parse(g.at) - Date.parse(chosen.fetched_at) > STALE_MS
     return { ...l, contracts: cs as L['contracts'], best: p.best, edge_adj: p.edge_adj!, edge_raw: p.edge_raw!, above_max: p.above_max, stale }

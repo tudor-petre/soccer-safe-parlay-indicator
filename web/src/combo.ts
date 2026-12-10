@@ -1,7 +1,7 @@
 // Combo checker (SPEC 10, step 11): which ticked legs are in the combo, whether it can be computed, and its
 // warnings. Selection and wording only: every number comes from pricing.combo (checked against Python vectors).
 import { useEffect, useState } from 'react'
-import { type Day, type Game, type Leg, type Thresholds, crossLeague, longshot } from './board'
+import { type Day, type Game, type Leg, type Thresholds, crossLeague, longshot, unpriced } from './board'
 import { loadJson } from './data'
 import type { Item, LiveLeg } from './live'
 import { type ComboNumbers, combo } from './pricing'
@@ -46,8 +46,9 @@ export function resolve(keys: string[], games: Map<string, Game> | null, days: R
     if (d?.error) { out.pending.push(key); out.errors.push(`${g.home.name} v ${g.away.name}: ${d.error}`); continue }
     if (!d?.day) { out.pending.push(key); continue }
     const leg = d.day.legs.find((l) => l.key === key)
-    if (leg) out.legs.push(leg)
-    else out.dropped.push({ key, reason: 'no longer published' })
+    if (!leg) out.dropped.push({ key, reason: 'no longer published' })
+    else if (unpriced(leg)) out.dropped.push({ key, reason: 'no usable price' })
+    else out.legs.push(leg)
   }
   return out
 }
@@ -83,17 +84,17 @@ export function withComboItems(view: Item[], keys: string[], games: Map<string, 
 
 // --- Checking the combo ---
 
-export type Tag = 'cross_league' | 'longshot' | 'no_live_ask' | 'stale' | 'above_max' | 'risky'
+export type Tag = 'cross_league' | 'longshot' | 'no_live_ask' | 'no_usable_live' | 'stale' | 'above_max' | 'risky'
 /** Worst first (owner). */
-export const ORDER: Tag[] = ['cross_league', 'longshot', 'no_live_ask', 'stale', 'above_max', 'risky']
+export const ORDER: Tag[] = ['cross_league', 'longshot', 'no_live_ask', 'no_usable_live', 'stale', 'above_max', 'risky']
 export const TAG_TEXT: Record<Tag, string> = {
-  cross_league: 'cross-league', longshot: 'longshot', no_live_ask: 'no live ask', stale: 'stale price',
+  cross_league: 'cross-league', longshot: 'longshot', no_live_ask: 'no live ask', no_usable_live: 'no usable live price', stale: 'stale price',
   above_max: 'above max price', risky: 'risky',
 }
 
 export function tags(l: Leg & LiveLeg, t: Thresholds): Tag[] {
   const on: Record<Tag, boolean> = {
-    cross_league: crossLeague(l), longshot: longshot(l, t), no_live_ask: !!l.no_live_ask, stale: !!l.stale,
+    cross_league: crossLeague(l), longshot: longshot(l, t), no_live_ask: !!l.no_live_ask, no_usable_live: !!l.no_usable_live, stale: !!l.stale,
     above_max: !!l.above_max, risky: l.class === 'risky',
   }
   return ORDER.filter((k) => on[k])
@@ -127,6 +128,6 @@ export function check(legs: (Leg & LiveLeg)[], games: Map<string, Game>, t: Thre
   return {
     tags: byLeg, worst, refused, numbers,
     notComparable: all.has('cross_league') || all.has('longshot'),
-    snapshotCost: all.has('no_live_ask'),
+    snapshotCost: all.has('no_live_ask') || all.has('no_usable_live'),
   }
 }

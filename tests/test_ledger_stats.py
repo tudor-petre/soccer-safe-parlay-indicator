@@ -84,3 +84,20 @@ def test_groups_split_by_version_class_league_type_family():
     assert v["by_class"]["risky"]["n_matches"] == 2
     assert "stake c, payout 1" in s["yield_note"]
     assert any("risky: n 2 (2 matches)" in line for line in stats.text(s))
+
+
+def test_thin_legs_left_out_of_every_stat_and_counted():
+    # a: safe hit at 0.8; t1, t2: thin (empty-book p_adj 0 at 0.98, and too few games): never in any group
+    rows = [row("a", "A", 0.8, "hit"), row("t1", "B", 0.98, "miss", p_adj=0.0, cls="thin", family="player_goals"),
+            row("t2", "B", 0.6, "hit", cls="thin")]
+    v = stats.summarize(rows)["versions"][MODEL_VERSION]
+    assert v["thin_excluded"] == 2
+    assert v["all_legs"]["n"] == 1 and v["player_legs"]["n"] == v["p_adj_below_0.2"]["n"] == 0
+    assert "thin" not in v["by_class"] and all(g["class"] != "thin" for g in v["groups"])
+    assert "note" not in v
+    assert any("2 thin left out" in line for line in stats.text(stats.summarize(rows)))
+
+
+def test_pre_rule_version_marked_reference_only():
+    v = stats.summarize([row("d", "B", 0.8, "hit", version="1.1.0")])["versions"]["1.1.0"]
+    assert v["note"] == "pre-empty-book rule (reference only)"

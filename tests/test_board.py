@@ -127,6 +127,25 @@ def test_player_leg_keeps_the_one_sided_shrink():
     assert leg["p_adj"] == pytest.approx(1 / 14)   # 0.071, not 1 - s(13, 14) = 0.125
 
 
+def test_empty_book_is_never_chosen():
+    # Polymarket 0.60 with a 0.55 spread is cheaper (0.6264) but has no usable price: Kalshi 0.62 is chosen
+    out = assemble([market("polymarket", yes=0.60, bid=0.05, mid="p"), market("kalshi", yes=0.62, bid=0.60, mid="k")])
+    (leg,) = out["board"]["legs"]
+    assert leg["best"] == 1 and leg["edge_adj"] == pytest.approx(0.1135)  # 0.75 - 0.636492, rounded to 4
+    assert "no_usable_price" not in [f["code"] for f in leg["flags"]]
+
+
+def test_leg_with_only_empty_books_is_thin_with_no_chosen_contract():
+    # the 2026-12-09 case: one Kalshi contract, YES ask 0.98, no bid
+    out = assemble([market("kalshi", yes=0.98, bid=None, mid="k")])
+    (leg,) = out["board"]["legs"]
+    assert leg["class"] == "thin" and leg["best"] is None
+    assert leg["edge_adj"] is None and leg["edge_raw"] is None
+    assert [f["code"] for f in leg["flags"] if f["level"] == "grey"] == ["no_usable_price"]
+    assert "no usable price: ask 0.98, no bid" in [f["text"] for f in leg["flags"]]
+    assert not [f for f in leg["flags"] if f["code"] in ("wide_spread", "big_edge")]
+
+
 def test_skips_no_ask_loading_and_player():
     out = assemble([market("kalshi", family=F.WINNER, line=None, yes=None, bid=None, mid="w"),
                     market("polymarket", family=F.TOTAL, team=None, line=2.5, mid="t"),

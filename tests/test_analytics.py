@@ -88,6 +88,18 @@ def test_cheaper_and_edge():
     assert an.edge(None, 0.5) is None and an.edge(0.5, None) is None
 
 
+def test_usable_empty_book_rule():
+    assert an.usable(0.98, None) is False          # Kalshi 3+ goals: ask 0.98, no bid
+    assert an.usable(0.98, 0.98) is False          # bid 0.00: spread 0.98 > 0.50
+    assert an.usable(0.95, None) is False          # ask 0.95 counts (>=)
+    assert an.usable(0.94, None) is True           # below 0.95 with no bid: a real one-sided price
+    assert an.usable(0.70, 0.50) is True           # spread exactly 0.50 is kept
+    assert an.usable(0.70, 0.51) is False
+    assert an.usable(0.3 + 0.65, 0.3) is True      # 0.9500000000000001 > 0.95 in floats, but it has a bid
+    assert an.usable(0.3 + 0.65, None) is False
+    assert an.usable(None, 0.02) is False
+
+
 def test_combo_worked_example():
     # Polymarket YES ask 0.80 spread 0.02 (cost 0.8176), Kalshi ask 0.50 spread 0.04 (cost 0.50 + 0.07*0.25 = 0.5175)
     c = an.combo([{"p_adj": 0.9, "ask": 0.80, "spread": 0.02, "cost": 0.8176},

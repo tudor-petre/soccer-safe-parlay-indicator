@@ -130,6 +130,11 @@ def _contract(m: Market, side: str, fetched: dict[str, datetime]) -> dict:
             "cost": _r(c, 6), "fetched_at": fetched[m.venue].isoformat()}
 
 
+def _no_price(c: dict) -> str:
+    """Why the leg's cheapest contract has no usable price (6.2), for its flag."""
+    return f"ask {c['ask']:.2f}, no bid" if c["spread"] is None else f"ask {c['ask']:.2f}, spread {c['spread']:.2f}"
+
+
 def _table_row(m: Match, t: str) -> dict:
     """One past match of team `t`, published once per match file: regulation score and corners from t's side."""
     def score(period):
@@ -321,10 +326,11 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
             label = m.yes_label if side == "yes" else m.no_label
             ms = [c[0] for c in leg.contracts]
             contracts = [_contract(x, s, fetched) for x, s in leg.contracts]
-            best = an.cheaper({i: c["cost"] for i, c in enumerate(contracts)})
-            if not best:
+            priced = an.cheaper({i: c["cost"] for i, c in enumerate(contracts)})
+            if not priced:
                 skipped.append(_skip(SKIP_NO_ASK, ms, label))
                 continue
+            best = an.cheaper({i: c["cost"] for i, c in enumerate(contracts) if an.usable(c["ask"], c["spread"])})
             got = _sample(g, m, side, hist, incomplete, aliases)
             if isinstance(got, str):
                 skipped.append(_skip(got, ms, label))
@@ -337,21 +343,23 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                 rec = s if kind == "player" else s.pooled
                 shrink = an.shrink_one_sided if kind == "player" else an.shrink  # player legs have no complement
                 p_adj, p_raw, n = shrink(rec.h, rec.n), rec.h / rec.n, rec.n
-            chosen = contracts[best[0]]
-            cls = classify(p_adj, p_raw, n, major, chosen["ask"] > MAX_PRICE, kind != "player" and mixed)
+            chosen = contracts[best[0]] if best else None  # None: every ask is an empty book (6.2) -> thin
+            cls = "thin" if chosen is None else \
+                classify(p_adj, p_raw, n, major, chosen["ask"] > MAX_PRICE, kind != "player" and mixed)
             if cls is None:
                 skipped.append(_skip(SKIP_OBSCURE, ms, label))
                 continue
             involved = [team] if kind != "pooled" else [team, opp]
             starts = [season_start[t] for t in involved if t in season_start]
             last10, brk = an.squares(rec.hits, rec.kickoffs, min(starts) if starts else OLD)
-            fs = flags(kickoff=f.kickoff, n=n, spread=chosen["spread"],
+            fs = flags(kickoff=f.kickoff, n=n, spread=chosen and chosen["spread"],
+                       no_price=None if chosen else _no_price(contracts[priced[0]]),
                        last_played=[hist[t][0].kickoff for t in involved if hist.get(t)],
                        team_raw=s.team.h / s.team.n if kind == "team" else None,
                        opp_raw=s.opp.h / s.opp.n if kind == "team" else None,
                        home_away=_home_away(rec, team) if kind == "team" else None, player=kind == "player",
                        own_goal_rule=m.venue == "kalshi" and m.family in (F.PLAYER_GOALS, F.PLAYER_SCORE_OR_ASSIST),
-                       edge=an.edge(p_adj, chosen["cost"]),
+                       edge=chosen and an.edge(p_adj, chosen["cost"]),
                        leagues=None if kind == "player" else tuple(p and (p[1] or p[0]) for p in prim))
             row = {"key": "|".join("" if x is None else str(x) for x in leg.key), "game": f.id,
                    "league": f.league_id, "kickoff": f.kickoff.isoformat(), "label": label, "kind": kind,
@@ -362,8 +370,9 @@ def assemble(games: list[Game], hist: dict[str, list[Match]], incomplete: set[st
                    "team_n": s.team.n if kind != "player" else rec.n,
                    "opp_h": s.opp.h if kind != "player" else None, "opp_n": s.opp.n if kind != "player" else None,
                    "streak": an.streak(rec.hits), "last10": last10, "season_break": brk,
-                   "edge_adj": _r(an.edge(p_adj, chosen["cost"])), "edge_raw": _r(an.edge(p_raw, chosen["cost"])),
-                   "best": best[0], "contracts": contracts, "flags": fs, "flag": worst(fs),
+                   "edge_adj": chosen and _r(an.edge(p_adj, chosen["cost"])),
+                   "edge_raw": chosen and _r(an.edge(p_raw, chosen["cost"])),
+                   "best": best[0] if best else None, "contracts": contracts, "flags": fs, "flag": worst(fs),
                    # what the ledger grades with (8.5): FotMob ids and the hit definition, no stats
                    "team_id": team if kind != "pooled" else None, "player_id": pid,
                    "incl_et": kind != "player" and et_rule(m.venue, m.family, side, g.can_go_to_et) == "et",

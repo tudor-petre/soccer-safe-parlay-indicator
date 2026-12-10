@@ -20,7 +20,8 @@ def leg(key="5001|full|team_total|home|0.5|yes", t=KO - timedelta(hours=5), cost
             "period": "full", "team_id": team_id, "player_id": player_id, "line": line, "side": side,
             "incl_et": incl_et, "label": key, "leagues": ["47", "47"], "p_adj": p_adj, "p_raw": 0.85,
             "class": cls, "flags": [], "best": 0,
-            "contracts": [{"venue": venue, "cost": cost, "fetched_at": t.isoformat()}]}
+            "contracts": [{"venue": venue, "ask": round(cost - 0.02, 2), "bid": round(cost - 0.04, 2), "spread": 0.02,
+                           "cost": cost, "fetched_at": t.isoformat()}]}
 
 
 def final(ft=(2, 1), players=None, corners=(6, 3), corners_et=None, goals=None):
@@ -48,6 +49,17 @@ def test_first_sight_appends_with_both_snapshots_equal_and_version():
     assert r["first_seen"]["model_version"] == MODEL_VERSION
     assert r["first_seen"]["edge"] == pytest.approx(0.8 - 0.70)
     assert r["result"] is None and r["final"] is False
+
+
+def test_snapshot_stores_the_chosen_contracts_ask_bid_spread():
+    s = recorded(leg(cost=0.70))[0]["first_seen"]
+    assert (s["ask"], s["bid"], s["spread"], s["cost"], s["venue"]) == (0.68, 0.66, 0.02, 0.70, "polymarket")
+
+
+def test_leg_without_a_chosen_contract_records_null_prices():
+    s = recorded({**leg(cls="thin"), "best": None})[0]["first_seen"]
+    assert s["class"] == "thin" and s["t"] == (KO - timedelta(hours=5)).isoformat()
+    assert [s[k] for k in ("venue", "ask", "bid", "spread", "cost", "edge")] == [None] * 6
 
 
 def test_later_snapshot_moves_only_last_pre_kickoff():

@@ -37,6 +37,10 @@ def test_wide_spread_yellow():
     assert codes(spread=None) == ["wide_spread"]   # no bid: no real spread
 
 
+def test_no_usable_price_grey_replaces_wide_spread():
+    assert codes(spread=None, no_price="ask 0.98, no bid") == ["no_usable_price"]
+
+
 def test_small_sample_yellow():
     assert codes(n=9) == ["small_sample"]
     assert codes(n=10) == []

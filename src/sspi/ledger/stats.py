@@ -13,6 +13,8 @@ from sspi.config import BOOTSTRAP_N, CALIB_BIN, LOW_P, MODEL_VERSION
 from sspi.matching import PLAYER
 from sspi.models import Family
 
+PRE_RULE = {"1.0.0", "1.1.0"}  # versions recorded before the empty-book rule (6.2, model 1.2.0)
+PRE_RULE_NOTE = "pre-empty-book rule (reference only)"
 YIELD_NOTE = ("yield: one contract per leg bought at its all-in cost c (stake c, payout 1 on a hit), "
               "= wins / sum c - 1; voids and ungraded legs left out")
 Z_NOTE = ("z_naive: (W - sum c) / sqrt(sum c(1-c)), naive (independent legs); "
@@ -85,14 +87,18 @@ def summarize(rows: list[dict]) -> dict:
     for r in rows:
         by_version[r["last_pre_kickoff"]["model_version"]].append(r)
     versions = {}
-    for v, rs in sorted(by_version.items()):
+    for v, every in sorted(by_version.items()):
+        # thin legs (too few games, or no usable price: 6.2/6.3) have no trustworthy price or sample: never counted
+        rs = [r for r in every if r["last_pre_kickoff"]["class"] != "thin"]
         cells, classes = defaultdict(list), defaultdict(list)
         for r in rs:
             cls = r["last_pre_kickoff"]["class"]
             cells[(cls, league_type(r), r["family"])].append(r)
             classes[cls].append(r)
         versions[v] = {
-            "all_legs": group(rs),  # baseline: buy every leg at its price
+            **({"note": PRE_RULE_NOTE} if v in PRE_RULE else {}),
+            "thin_excluded": len(every) - len(rs),
+            "all_legs": group(rs),  # baseline: buy every non-thin leg at its price
             "p_adj_below_0.2": group([r for r in rs if r["last_pre_kickoff"]["p_adj"] < LOW_P]),
             "player_legs": group([r for r in rs if league_type(r) == "player"]),
             "by_class": {c: group(x) for c, x in sorted(classes.items())},
@@ -117,7 +123,7 @@ def text(summary: dict) -> list[str]:
     out = [f"ledger model {MODEL_VERSION}: {summary['rows']} legs in all versions; "
            "yield = one contract per leg (stake c, payout 1)"]
     if v:
-        out.append(_line("all legs (baseline)", v["all_legs"]))
+        out.append(_line(f"all legs (baseline, {v['thin_excluded']} thin left out)", v["all_legs"]))
         out += [_line(c, g) for c, g in v["by_class"].items()]
         out.append(_line("player legs", v["player_legs"]))
         out.append(_line("p_adj < 0.2", v["p_adj_below_0.2"]))

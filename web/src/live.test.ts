@@ -186,3 +186,20 @@ test('stale price: the chosen snapshot contract is more than 30 min older than t
   expect(applyLive([a], liveState({ 'pm-a': quote(0.85) }, '2026-12-12T11:58:00.000Z'), T.MAX_PRICE)[0].stale).toBe(false)
   expect(applyLive([a], liveState({ 'pm-a': quote(0.6) }), T.MAX_PRICE)[0]).toMatchObject({ best: 0, stale: false })
 })
+
+test('no usable live price: only empty books live, so the leg keeps its snapshot and is tagged, not hidden', () => {
+  const p = leg('p', { edge_adj: 0.0901, contracts: [{ venue: 'polymarket', side: 'yes', market_id: 'pm-p', ask: 0.7, spread: 0.01, fetched_at: '2026-12-12T11:50:00Z', cost: 0.7231 }] })
+  const empty: Quote = { yes_ask: 0.98, yes_bid: null, no_ask: null, coef: 0.11 }  // ask 0.98, no bid
+  const [out] = applyLive([p], liveState({ 'pm-p': empty }), T.MAX_PRICE)
+  expect(out).toEqual({ ...p, no_usable_live: true })  // snapshot contract, best, edge and class unchanged
+  expect(out.no_live_ask).toBeUndefined()
+  const wide = applyLive([p], liveState({ 'pm-p': quote(0.6, 0.05) }), T.MAX_PRICE)[0]  // spread 0.55
+  expect(wide).toMatchObject({ no_usable_live: true, best: 0, edge_adj: 0.0901, class: 'safe' })
+})
+
+test('a live empty book is never chosen: the snapshot Kalshi contract stays chosen', () => {
+  // live Polymarket 0.60 would cost 0.6264 < Kalshi 0.7147, but its spread is 0.55
+  const [out] = applyLive([both('a')], liveState({ 'pm-a': quote(0.6, 0.05) }), T.MAX_PRICE)
+  expect(out).toMatchObject({ best: 1, edge_adj: 0.0853 })
+  expect(out.no_usable_live).toBeUndefined()
+})

@@ -96,6 +96,7 @@ const TAGS: [keyof LiveLeg, string, string][] = [
   ['above_max', 'above max', 'now above max price: the live ask is above the published maximum; the class is unchanged'],
   ['stale', 'stale', 'stale price: the chosen contract is a snapshot more than 30 min older than the live prices'],
   ['no_live_ask', 'no live ask', 'no live ask: no contract has a price now; the snapshot is shown'],
+  ['no_usable_live', 'no usable live price', 'no usable live price: every live ask is an empty book (ask 95¢+ with no bid, or spread above 50¢); the snapshot is shown'],
 ]
 
 /** Live-price tags on a leg. `full` writes the whole sentence (leg detail, Featured). */

@@ -25,6 +25,8 @@ export type Leg = {
   team: string | null; team_id: string | null; player: string | null; class: string
   p_adj: number; p_raw: number; n: number; team_h: number; team_n: number; opp_h: number | null; opp_n: number | null
   streak: number; last10: boolean[]; season_break: number | null; edge_adj: number; edge_raw?: number
+  // shortcut: best and edge_adj are null on thin legs with no usable price (SPEC 6.2). visible() never shows thin
+  // legs, and the two ways to reach one (resolve, LegDetail) check unpriced(); widen the types if more appear
   best: number; contracts: Contract[]; flags: Flag[]; flag: string | null
 }
 export type Day = { date: string; generated_at: string; legs: Leg[] }
@@ -48,6 +50,9 @@ export function rank(legs: Leg[], t: Thresholds): Leg[] {
   return [...legs].sort((a, b) =>
     Number(demoted(a, t)) - Number(demoted(b, t)) || b.edge_adj - a.edge_adj || a.key.localeCompare(b.key))
 }
+
+/** A published leg with no chosen contract: every ask is an empty book (SPEC 6.2), class thin. */
+export const unpriced = (l: Leg) => (l.best as number | null) === null
 
 export const ask = (l: Leg) => l.contracts[l.best]?.ask ?? null
 

@@ -120,8 +120,9 @@ Every run records the published legs and grades finished ones on the orphan bran
 `legs/{New York kickoff date}.jsonl` (one row per leg) and `summary.json` (stats per model version).
 
 - Read it: `git fetch origin ledger && git show origin/ledger:summary.json | less`, or browse the `ledger` branch on
-  GitHub. The run report ends with a few `ledger …` lines: the baseline (every leg) and each class for the current
-  `MODEL_VERSION`. Yield there means one contract per leg (stake c, payout 1); `z … clustered` treats legs of one match
+  GitHub. The run report ends with a few `ledger …` lines: the baseline (every leg except thin ones; the line says
+  how many thin legs were left out) and each class for the current `MODEL_VERSION`. Blocks for 1.0.0 and 1.1.0 in
+  `summary.json` are marked "pre-empty-book rule (reference only)": compare against 1.2.0 onward. Yield there means one contract per leg (stake c, payout 1); `z … clustered` treats legs of one match
   as correlated, `naive` as independent.
 - `ledger: FAILED - …` in the report: recording or grading raised; the site was still built and deployed. Run
   `uv run pytest`.

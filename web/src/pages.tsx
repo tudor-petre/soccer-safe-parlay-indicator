@@ -1,6 +1,6 @@
 // Game lists (main and league pages) and the Skipped tab (SPEC 9). Display only.
 import { type ReactNode, useState } from 'react'
-import { type Game, type Leg, type Thresholds, bestEdge, demotedReason, etTime, leagueName, pairColours } from './board'
+import { type Game, type Leg, type Thresholds, bestEdge, demotedReason, etTime, leagueName, pairColours, unpriced } from './board'
 import { useJson } from './data'
 import { build } from './route'
 import { venueName } from './site'
@@ -16,9 +16,12 @@ export function ErrorPill({ children }: { children: ReactNode }) {
 
 export function HiddenNote({ legs }: { legs: Leg[] }) {
   const over = legs.filter((l) => l.class === 'over_price').length
-  const thin = legs.filter((l) => l.class === 'thin').length
-  const parts = [over && `${over} leg${over > 1 ? 's' : ''} above max price`, thin && `${thin} with too few games`].filter(Boolean)
-  return parts.length ? <p className="mt-3 text-xs text-dim">{parts.join(' and ')} hidden.</p> : null
+  const noPrice = legs.filter(unpriced).length
+  const thin = legs.filter((l) => l.class === 'thin').length - noPrice
+  const parts = [over && `${over} leg${over > 1 ? 's' : ''} above max price`, thin && `${thin} with too few games`,
+    noPrice && `${noPrice} with no usable price`].filter(Boolean)
+  const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
+  return text ? <p className="mt-3 text-xs text-dim">{text} hidden.</p> : null
 }
 
 function GameRow({ g, legs, t, showLeague }: { g: Game; legs: Leg[]; t: Thresholds; showLeague: boolean }) {
